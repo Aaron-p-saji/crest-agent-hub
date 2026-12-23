@@ -2528,5 +2528,12 @@
  "Sprechende": "Говорящие",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Недоступно на левом и правом краях экрана",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не отображается, пока для закрытого вида выбрана Линия",
- "Spielt, wenn die Erinnerung erscheint": "Звучит, когда появляется напоминание"
+ "Spielt, wenn die Erinnerung erscheint": "Звучит, когда появляется напоминание",
+ "Symbol ändern …": "Изменить значок …",
+ "Standard-Symbol wiederherstellen": "Сбросить значок",
+ "Symbol konnte nicht geladen werden": "Не удалось загрузить значок",
+ "Eigene App-Symbole": "Пользовательские значки приложений",
+ "1 App mit eigenem Symbol auf der Taskleiste": "1 приложение со своим значком на панели задач",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} приложений со своими значками на панели задач",
+ "Alle zurücksetzen": "Сбросить все"
 }

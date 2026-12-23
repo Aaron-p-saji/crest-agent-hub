@@ -2528,5 +2528,12 @@
  "Sprechende": "说话者",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "在屏幕左右边缘不可用",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "折叠样式设为线条时不可见",
- "Spielt, wenn die Erinnerung erscheint": "提醒出现时播放"
+ "Spielt, wenn die Erinnerung erscheint": "提醒出现时播放",
+ "Symbol ändern …": "更改图标 …",
+ "Standard-Symbol wiederherstellen": "恢复默认图标",
+ "Symbol konnte nicht geladen werden": "无法加载图标",
+ "Eigene App-Symbole": "自定义应用图标",
+ "1 App mit eigenem Symbol auf der Taskleiste": "任务栏上有 1 个使用自定义图标的应用",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "任务栏上有 {n} 个使用自定义图标的应用",
+ "Alle zurücksetzen": "全部重置"
 }

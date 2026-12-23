@@ -2527,5 +2527,12 @@
  "Sprechende": "Хто говорить",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Недоступно на лівому та правому краях екрана",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не відображається, доки для закритого вигляду вибрано Лінію",
- "Spielt, wenn die Erinnerung erscheint": "Відтворюється, коли з'являється нагадування"
+ "Spielt, wenn die Erinnerung erscheint": "Відтворюється, коли з'являється нагадування",
+ "Symbol ändern …": "Змінити значок …",
+ "Standard-Symbol wiederherstellen": "Скинути значок",
+ "Symbol konnte nicht geladen werden": "Не вдалося завантажити значок",
+ "Eigene App-Symbole": "Власні значки програм",
+ "1 App mit eigenem Symbol auf der Taskleiste": "1 програма з власним значком на панелі завдань",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} програм із власними значками на панелі завдань",
+ "Alle zurücksetzen": "Скинути всі"
 }

@@ -2528,5 +2528,12 @@
  "Sprechende": "Speakers",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Not available on the left and right screen edges",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Not visible while the closed look is set to Line",
- "Spielt, wenn die Erinnerung erscheint": "Plays when the reminder appears"
+ "Spielt, wenn die Erinnerung erscheint": "Plays when the reminder appears",
+ "Symbol ändern …": "Change icon …",
+ "Standard-Symbol wiederherstellen": "Reset icon",
+ "Symbol konnte nicht geladen werden": "Could not load icon",
+ "Eigene App-Symbole": "Custom app icons",
+ "1 App mit eigenem Symbol auf der Taskleiste": "1 app with a custom icon on the taskbar",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} apps with custom icons on the taskbar",
+ "Alle zurücksetzen": "Reset all"
 }

@@ -2528,5 +2528,12 @@
  "Sprechende": "話者",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "画面の左右の端では利用できません",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "閉じたスタイルがラインの場合は表示されません",
- "Spielt, wenn die Erinnerung erscheint": "リマインダーが表示されたときに鳴ります"
+ "Spielt, wenn die Erinnerung erscheint": "リマインダーが表示されたときに鳴ります",
+ "Symbol ändern …": "アイコンを変更 …",
+ "Standard-Symbol wiederherstellen": "アイコンをリセット",
+ "Symbol konnte nicht geladen werden": "アイコンを読み込めませんでした",
+ "Eigene App-Symbole": "カスタムアプリアイコン",
+ "1 App mit eigenem Symbol auf der Taskleiste": "タスクバーにカスタムアイコンを設定したアプリ 1 件",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "タスクバーにカスタムアイコンを設定したアプリ {n} 件",
+ "Alle zurücksetzen": "すべてリセット"
 }
