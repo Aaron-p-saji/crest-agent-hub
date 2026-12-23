@@ -2528,5 +2528,8 @@
  "Sprechende": "Chi parla",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Non disponibile sui bordi sinistro e destro dello schermo",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Non visibile quando lo stile chiuso è impostato su Linea",
- "Spielt, wenn die Erinnerung erscheint": "Suona quando compare il promemoria"
+ "Spielt, wenn die Erinnerung erscheint": "Suona quando compare il promemoria",
+ "Songtext hinzufügen": "Aggiungi testo",
+ "Songtext bearbeiten": "Modifica testo",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Incolla il testo o LRC (es. [00:12.34] Riga)"
 }

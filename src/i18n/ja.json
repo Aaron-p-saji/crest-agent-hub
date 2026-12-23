@@ -2528,5 +2528,8 @@
  "Sprechende": "話者",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "画面の左右の端では利用できません",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "閉じたスタイルがラインの場合は表示されません",
- "Spielt, wenn die Erinnerung erscheint": "リマインダーが表示されたときに鳴ります"
+ "Spielt, wenn die Erinnerung erscheint": "リマインダーが表示されたときに鳴ります",
+ "Songtext hinzufügen": "歌詞を追加",
+ "Songtext bearbeiten": "歌詞を編集",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "歌詞またはLRCを貼り付け (例: [00:12.34] 歌詞)"
 }

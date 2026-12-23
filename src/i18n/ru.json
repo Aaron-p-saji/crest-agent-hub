@@ -2528,5 +2528,8 @@
  "Sprechende": "Говорящие",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Недоступно на левом и правом краях экрана",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не отображается, пока для закрытого вида выбрана Линия",
- "Spielt, wenn die Erinnerung erscheint": "Звучит, когда появляется напоминание"
+ "Spielt, wenn die Erinnerung erscheint": "Звучит, когда появляется напоминание",
+ "Songtext hinzufügen": "Добавить текст",
+ "Songtext bearbeiten": "Редактировать текст",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Вставьте текст или LRC (напр. [00:12.34] Строка)"
 }

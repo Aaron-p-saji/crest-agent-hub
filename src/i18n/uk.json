@@ -2527,5 +2527,8 @@
  "Sprechende": "Хто говорить",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Недоступно на лівому та правому краях екрана",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не відображається, доки для закритого вигляду вибрано Лінію",
- "Spielt, wenn die Erinnerung erscheint": "Відтворюється, коли з'являється нагадування"
+ "Spielt, wenn die Erinnerung erscheint": "Відтворюється, коли з'являється нагадування",
+ "Songtext hinzufügen": "Додати текст",
+ "Songtext bearbeiten": "Редагувати текст",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Вставте текст або LRC (напр. [00:12.34] Рядок)"
 }

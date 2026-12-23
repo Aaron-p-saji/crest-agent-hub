@@ -2527,5 +2527,8 @@
  "Sprechende": "說話者",
 "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "在螢幕左右邊緣無法使用",
 "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "折疊樣式設為線條時不可見",
-"Spielt, wenn die Erinnerung erscheint": "提醒出現時播放"
+"Spielt, wenn die Erinnerung erscheint": "提醒出現時播放",
+"Songtext hinzufügen": "新增歌詞",
+"Songtext bearbeiten": "編輯歌詞",
+"Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "貼上歌詞或 LRC (例如 [00:12.34] 歌詞)"
 }

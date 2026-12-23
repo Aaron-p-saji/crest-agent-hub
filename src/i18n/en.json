@@ -2528,5 +2528,8 @@
  "Sprechende": "Speakers",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Not available on the left and right screen edges",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Not visible while the closed look is set to Line",
- "Spielt, wenn die Erinnerung erscheint": "Plays when the reminder appears"
+ "Spielt, wenn die Erinnerung erscheint": "Plays when the reminder appears",
+ "Songtext hinzufügen": "Add lyrics",
+ "Songtext bearbeiten": "Edit lyrics",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Paste lyrics or LRC (e.g. [00:12.34] Line)"
 }

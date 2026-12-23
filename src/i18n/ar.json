@@ -2528,5 +2528,8 @@
  "Sprechende": "المتحدثون",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "غير متاح على الحافتين اليسرى واليمنى للشاشة",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "غير مرئي عندما يكون نمط الإغلاق مضبوطاً على خط",
- "Spielt, wenn die Erinnerung erscheint": "يُشغَّل عند ظهور التذكير"
+ "Spielt, wenn die Erinnerung erscheint": "يُشغَّل عند ظهور التذكير",
+ "Songtext hinzufügen": "إضافة كلمات الأغنية",
+ "Songtext bearbeiten": "تعديل كلمات الأغنية",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "الصق كلمات الأغنية أو LRC (مثل [00:12.34] سطر)"
 }

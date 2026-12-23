@@ -2528,5 +2528,8 @@
  "Sprechende": "Quién habla",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "No disponible en los bordes izquierdo y derecho de la pantalla",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "No es visible cuando el estilo cerrado está en Línea",
- "Spielt, wenn die Erinnerung erscheint": "Suena cuando aparece el recordatorio"
+ "Spielt, wenn die Erinnerung erscheint": "Suena cuando aparece el recordatorio",
+ "Songtext hinzufügen": "Añadir letra",
+ "Songtext bearbeiten": "Editar letra",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Pega la letra o LRC (p. ej., [00:12.34] Línea)"
 }

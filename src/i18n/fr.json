@@ -2528,5 +2528,8 @@
  "Sprechende": "Interlocuteurs",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Indisponible sur les bords gauche et droit de l'écran",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Non visible lorsque le style fermé est réglé sur Ligne",
- "Spielt, wenn die Erinnerung erscheint": "Se joue quand le rappel apparaît"
+ "Spielt, wenn die Erinnerung erscheint": "Se joue quand le rappel apparaît",
+ "Songtext hinzufügen": "Ajouter les paroles",
+ "Songtext bearbeiten": "Modifier les paroles",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Collez les paroles ou du LRC (ex. [00:12.34] Ligne)"
 }
