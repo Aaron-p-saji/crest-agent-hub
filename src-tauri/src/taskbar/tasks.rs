@@ -625,11 +625,10 @@ impl Track {
                 group.pins = launcher::entries_for(apps, aumid.as_deref(), &group.exe).into_iter().map(|a| Pin { id: a.id, name: a.name }).collect();
             }
         });
-        // Out of the Start list's lock: an app without a Start entry takes the bar's own pins, which name it and draw its icon.
+        // Out of the Start list's lock: then the bar's own pins. They name an app without a Start entry and draw its icon, and a browser
+        // profile's takes the windows of the browser's id when the browser itself is not pinned (#258).
         for (group, aumid) in &mut groups {
-            if group.pins.is_empty() {
-                group.pins = ownpins::entries_for(aumid.as_deref(), &group.exe).into_iter().map(|a| Pin { id: a.id, name: a.name }).collect();
-            }
+            group.pins.extend(ownpins::entries_for(aumid.as_deref(), &group.exe).into_iter().map(|a| Pin { id: a.id, name: a.name }));
             group.pinnable &= group.pins.is_empty();
             group.app_id = aumid.clone().or_else(|| group.pins.iter().find_map(|p| p.id.strip_prefix(launcher::APPS_PREFIX).map(str::to_string)));
         }
@@ -1057,11 +1056,10 @@ fn pick_window(windows: &[(isize, bool)], front: isize) -> Option<isize> {
     }
 }
 
-/// Whether an open app answers to entry `id`, by the pins its button gets (`Track::recompute`): its Start entries, else the
-/// bar's own pins.
+/// Whether an open app answers to entry `id`, by the pins its button gets (`Track::recompute`): its Start entries and the bar's
+/// own pins.
 fn answers_to(start: Vec<launcher::App>, own: impl FnOnce() -> Vec<launcher::App>, id: &str) -> bool {
-    let pins = if start.is_empty() { own() } else { start };
-    pins.iter().any(|a| a.id == id)
+    start.iter().any(|a| a.id == id) || own().iter().any(|a| a.id == id)
 }
 
 /// Brings a window forward: restored if minimized, then the dialog it has open, or itself, in front. "refused" when Windows keeps
@@ -1215,12 +1213,12 @@ mod tests {
     }
 
     #[test]
-    fn an_open_app_answers_to_its_start_entries_else_to_the_bars_own_pins() {
+    fn an_open_app_answers_to_its_start_entries_and_to_the_bars_own_pins() {
         let start = || vec![launcher::fixture(r"shell:AppsFolder\Chrome", None)];
         let own = || vec![launcher::pinned_app(r"C:\Tools\tc.exe".into(), "Total Commander".into())];
         assert!(answers_to(start(), own, r"shell:AppsFolder\Chrome"));
-        // With a Start entry the bar's own pins are not read, as on its button.
-        assert!(!answers_to(start(), || panic!("own pins read"), r"C:\Tools\tc.exe"));
+        // The own pin of a browser's first profile, which has the browser's id (#258), next to the browser's entry.
+        assert!(answers_to(start(), own, r"C:\Tools\tc.exe"));
         assert!(answers_to(Vec::new(), own, r"C:\Tools\tc.exe"));
         assert!(!answers_to(Vec::new(), own, r"shell:AppsFolder\Chrome"));
         assert!(!answers_to(Vec::new(), Vec::new, r"C:\Tools\tc.exe"));

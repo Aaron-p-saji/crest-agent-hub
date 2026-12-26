@@ -1624,7 +1624,7 @@ export const taskbar = {
     const off = getCurrentWebviewWindow().listen<Record<string, string | null>>("taskbar://icons", (e) => handler(e.payload));
     return () => void off.then((f) => f());
   },
-  /** The jump list of the app behind button `key` (a listed group's key or a Start entry's id); "none" for an app Windows keeps none for under an id Crest knows. */
+  /** The jump list of the app behind button `key` (a listed group's key or a pinned app's id); "none" for an app Windows keeps none for under an id Crest knows. */
   jumpList: (key: string): Promise<JumpList> => (isNative ? invoke<JumpList>("taskbar_jump_list", { key }) : Promise.reject("none")),
   /** Opens row `id` of the list `token` with its app. */
   jumpOpen: (token: number, id: number): Promise<void> => (isNative ? invoke("taskbar_jump_open", { token, id }) : Promise.resolve()),

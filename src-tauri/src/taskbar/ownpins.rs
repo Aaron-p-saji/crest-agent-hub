@@ -172,6 +172,15 @@ pub(crate) fn icon_source(id: &str) -> Option<String> {
     }
 }
 
+/// The jump-list id and the exe of own pin `id` (jumplist.rs), as its windows have them. None for a pin without an id of its own.
+pub(super) fn app_of(id: &str) -> Option<(String, Option<String>)> {
+    match find(id)?.target {
+        Target::Exe { path, aumid } => Some((aumid?, Some(path))),
+        Target::Command { file, aumid, .. } => Some((aumid, Some(file))),
+        Target::Link { aumid, exe, .. } => Some((aumid?, exe)),
+    }
+}
+
 /// The exe of an `Exe` pin. None for the other kinds: a shortcut may carry arguments Crest does not keep, and a command has its
 /// own.
 #[allow(dead_code)] // for files dropped on an app's button
@@ -292,9 +301,10 @@ pub(super) fn set_links(links: Vec<OwnPin>) {
 
 /// The own pins of an open window (`matches`), saved ones first, as launcher entries.
 pub(crate) fn entries_for(aumid: Option<&str>, exe: &str) -> Vec<App> {
-    let saved = SAVED.lock().unwrap_or_else(|e| e.into_inner()).1.clone();
-    let links = LINKS.lock().unwrap_or_else(|e| e.into_inner()).clone();
-    saved.into_iter().chain(links).filter(|p| matches(p, aumid, exe)).map(|p| launcher::pinned_app(p.id, p.name)).collect()
+    let of = |pins: &[OwnPin]| pins.iter().filter(|p| matches(p, aumid, exe)).map(|p| launcher::pinned_app(p.id.clone(), p.name.clone())).collect::<Vec<_>>();
+    let mut found = of(&SAVED.lock().unwrap_or_else(|e| e.into_inner()).1);
+    found.extend(of(&LINKS.lock().unwrap_or_else(|e| e.into_inner())));
+    found
 }
 
 /// The kinds of file an app is pinned from: an exe, a shortcut, an internet shortcut (a Steam game's `steam://` link, say).
@@ -315,6 +325,8 @@ fn pin_of(apps: &[App], path: &str) -> Option<(App, Option<OwnPin>)> {
     // A shortcut (an internet one too) is read as Windows' pinned ones are (pins.rs), an exe matched as a window without
     // AppUserModelID.
     let (id, own) = if !path.to_ascii_lowercase().ends_with(".exe") {
+        // A browser profile's is a pin of its own even with the browser's id, whose Start entry opens without the profile (#258).
+        let apps = if super::pins::opens_profile(Path::new(path)) { &[] } else { apps };
         super::pins::shortcut(apps, Path::new(path))?
     } else if let Some(app) = launcher::entries_for(apps, None, path).into_iter().next() {
         return Some((app, None));
@@ -436,6 +448,7 @@ pub(crate) fn with_saved(json: &str, f: impl FnOnce()) {
 
 #[cfg(test)]
 mod tests {
+    use super::super::pins::write_link;
     use super::*;
 
     #[test]
@@ -487,6 +500,45 @@ mod tests {
             // Gone: no longer an id Rust starts or draws from, so the Launcher says it is not installed any more.
             assert!(!known(&url) && launch_spec(&url).is_none());
         });
+    }
+
+    #[test]
+    fn a_pin_with_an_id_of_its_own_has_its_apps_jump_list() {
+        // #258: a browser profile's shortcut has the browser's id, and its menu the browser's jump list.
+        let pins = serde_json::json!([
+            { "id": "p.lnk", "name": "Ada - Browser", "kind": "link", "path": "p.lnk", "aumid": "Browser" },
+            { "id": "crest-pin:1", "name": "Web app", "kind": "command", "file": "browser.exe", "params": "--app-id=1", "aumid": "Browser.App1" },
+            { "id": "tool.exe", "name": "Tool", "kind": "exe", "path": "tool.exe", "aumid": "Tool" },
+            { "id": "bare.exe", "name": "Bare", "kind": "exe", "path": "bare.exe" },
+        ]);
+        with_saved(&pins.to_string(), || {
+            let app = |id: &str, exe: &str| Some((id.to_string(), Some(exe.to_string())));
+            assert_eq!(app_of("p.lnk"), Some(("Browser".to_string(), None)));
+            assert_eq!(app_of("crest-pin:1"), app("Browser.App1", "browser.exe"));
+            assert_eq!(app_of("tool.exe"), app("Tool", "tool.exe"));
+            assert_eq!([app_of("bare.exe"), app_of("not pinned")], [None, None]);
+        });
+    }
+
+    #[test]
+    fn a_browser_profiles_shortcut_dropped_is_a_pin_of_its_own() {
+        // #258: it has the browser's own id, and as the browser's Start entry it would open without the profile.
+        let dir = std::env::temp_dir().join(format!("crest-ownpins-profile-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let (plain, profile) = (dir.join("Browser.lnk"), dir.join("Ada - Browser.lnk"));
+        let path = profile.to_string_lossy().into_owned();
+        let (entry, own) = launcher::on_sta(move || {
+            write_link(&plain, "--source-shortcut-location=desktop");
+            write_link(&profile, "--profile-directory=Default");
+            let apps = [launcher::fixture(r"shell:AppsFolder\Crest.Browser", None)];
+            (pin_of(&apps, &plain.to_string_lossy()), pin_of(&apps, &profile.to_string_lossy()))
+        })
+        .unwrap();
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert!(entry.is_some_and(|(app, own)| app.id == r"shell:AppsFolder\Crest.Browser" && own.is_none()));
+        let (app, pin) = own.unwrap();
+        assert_eq!((app.id.as_str(), app.name.as_str()), (path.as_str(), "Ada - Browser"));
+        assert_eq!(pin.unwrap().target, Target::Link { path, aumid: Some("Crest.Browser".into()), exe: None });
     }
 
     #[test]
