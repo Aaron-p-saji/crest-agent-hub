@@ -2528,5 +2528,19 @@
  "Sprechende": "Falantes",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Indisponível nas bordas esquerda e direita da tela",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Não visível quando o estilo fechado está em Linha",
- "Spielt, wenn die Erinnerung erscheint": "Toca quando o lembrete aparece"
+ "Spielt, wenn die Erinnerung erscheint": "Toca quando o lembrete aparece",
+ "Neuer Termin": "Novo evento",
+ "Termin bearbeiten": "Editar evento",
+ "Lokal (Crest)": "Local (Crest)",
+ "Ort (optional)": "Local (opcional)",
+ "Notiz (optional)": "Nota (opcional)",
+ "Speichern …": "Salvando …",
+ "Speichern fehlgeschlagen": "Falha ao salvar",
+ "Zu viele lokale Termine": "Muitos eventos locais",
+ "Neue Termine bleiben lokal in Crest": "Novos eventos ficam salvos localmente no Crest",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "Crie eventos locais ou adicione um link ICS (Google, Outlook, iCloud) ou uma conta CalDAV.",
+ "Startzeit": "Hora de início",
+ "Endzeit": "Hora de término",
+ "Dieser Termin wurde bereits gelöscht": "Este evento já foi excluído",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Lembretes só funcionam com a ferramenta Calendário ativa."
 }
