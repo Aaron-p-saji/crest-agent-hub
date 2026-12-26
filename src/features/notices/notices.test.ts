@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { NOTICE_DEFAULTS, MAX_APPS, inQuiet, minutes, normalizeNotices, rememberApp, route, ruleFor, setRule } from "./rules.ts";
+import { NOTICE_DEFAULTS, MAX_APPS, inQuiet, minutes, normalizeNotices, quietNow, rememberApp, route, ruleFor, setRule } from "./rules.ts";
 import { HISTORY, addNotice, appOpens, removeApp, removeToasts, type Notice } from "./history.ts";
 import { duration, noticeText, popLine, shortTime } from "./format.ts";
 
@@ -37,6 +37,14 @@ test("a fullscreen app or Windows focus keeps notices in the history", () => {
   assert.equal(route("x", on, { ...ctx, fullscreen: false, focus: false }), "pop");
   assert.equal(route("gone", on, { ...ctx, fullscreen: true, focus: true }), "drop");
   assert.equal(route("x", NOTICE_DEFAULTS, { ...ctx, focus: true }), "drop");
+});
+
+test("what keeps every notice quiet, whatever its app", () => {
+  const quiet = { on: true, from: "22:00", to: "07:00" }, noon = { presenting: false, now: 12 * 60 };
+  assert.equal(quietNow(quiet, noon), false);
+  assert.equal(quietNow(quiet, { ...noon, now: 23 * 60 }), true);
+  assert.equal(quietNow({ ...quiet, on: false }, { ...noon, now: 23 * 60 }), false);
+  for (const why of [{ presenting: true }, { fullscreen: true }, { focus: true }, { focusMode: true }]) assert.equal(quietNow(quiet, { ...noon, ...why }), true, JSON.stringify(why));
 });
 
 test("quiet window", () => {

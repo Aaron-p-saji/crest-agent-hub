@@ -1,5 +1,7 @@
 // Water reminder rules: today's total, the hourly chart and when the next reminder is due. Pure, every function takes `now`.
 
+import { soundOr, type NoticeSoundSetting } from "../notices/rules.ts";
+
 /** `prev` is the reminder base before this drink, so undoing it puts the next reminder back where it was. */
 export interface Drink { at: number; ml: number; prev?: number | null }
 export interface WaterConfig {
@@ -11,9 +13,11 @@ export interface WaterConfig {
   from: number;
   to: number;
   everyMin: number;
+  /** Plays as a reminder comes due, with the notices' choices (#276). */
+  sound: NoticeSoundSetting;
 }
 
-export const WATER_DEFAULTS: WaterConfig = { remind: false, bottleMl: 500, goalMl: 2000, from: 9 * 60, to: 21 * 60, everyMin: 60 };
+export const WATER_DEFAULTS: WaterConfig = { remind: false, bottleMl: 500, goalMl: 2000, from: 9 * 60, to: 21 * 60, everyMin: 60, sound: "off" };
 export const LIMITS = { bottle: [100, 2000], goal: [500, 6000], every: [15, 240] } as const;
 /** Days of log kept. */
 export const KEEP_DAYS = 7;
@@ -32,6 +36,7 @@ export function normalizeWater(saved: unknown): WaterConfig {
     from: minutes(s.from, d.from),
     to: minutes(s.to, d.to),
     everyMin: clampInt(s.everyMin, LIMITS.every, d.everyMin),
+    sound: soundOr(s.sound, d.sound),
   };
 }
 

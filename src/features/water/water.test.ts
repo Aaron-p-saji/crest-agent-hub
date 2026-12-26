@@ -100,5 +100,9 @@ test("config is repaired", () => {
   assert.equal(c.goalMl, WATER_DEFAULTS.goalMl);
   assert.equal(c.from, 24 * 60 - 1);
   assert.equal(c.everyMin, 30);
+  // No sound unless one was chosen (#276).
+  assert.equal(c.sound, "off");
+  assert.equal(normalizeWater({ sound: "droplet" }).sound, "droplet");
+  assert.equal(normalizeWater({ sound: "loud" }).sound, "off");
   assert.equal(formatMinutes(9 * 60 + 5), "09:05");
 });
