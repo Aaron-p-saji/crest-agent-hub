@@ -2528,5 +2528,9 @@
  "Sprechende": "Говорящие",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Недоступно на левом и правом краях экрана",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не отображается, пока для закрытого вида выбрана Линия",
- "Spielt, wenn die Erinnerung erscheint": "Звучит, когда появляется напоминание"
+ "Spielt, wenn die Erinnerung erscheint": "Звучит, когда появляется напоминание",
+ "Neue Notiz": "Новая заметка",
+ "Ohne Titel": "Без названия",
+ "Notiz löschen": "Удалить заметку",
+ "Keine Notizen": "Нет заметок"
 }

@@ -2528,5 +2528,9 @@
  "Sprechende": "話者",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "画面の左右の端では利用できません",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "閉じたスタイルがラインの場合は表示されません",
- "Spielt, wenn die Erinnerung erscheint": "リマインダーが表示されたときに鳴ります"
+ "Spielt, wenn die Erinnerung erscheint": "リマインダーが表示されたときに鳴ります",
+ "Neue Notiz": "新しいメモ",
+ "Ohne Titel": "無題",
+ "Notiz löschen": "メモを削除",
+ "Keine Notizen": "メモはありません"
 }

@@ -2528,5 +2528,9 @@
  "Sprechende": "说话者",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "在屏幕左右边缘不可用",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "折叠样式设为线条时不可见",
- "Spielt, wenn die Erinnerung erscheint": "提醒出现时播放"
+ "Spielt, wenn die Erinnerung erscheint": "提醒出现时播放",
+ "Neue Notiz": "新建笔记",
+ "Ohne Titel": "无标题",
+ "Notiz löschen": "删除笔记",
+ "Keine Notizen": "暂无笔记"
 }

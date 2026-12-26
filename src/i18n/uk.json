@@ -2527,5 +2527,9 @@
  "Sprechende": "Хто говорить",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Недоступно на лівому та правому краях екрана",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не відображається, доки для закритого вигляду вибрано Лінію",
- "Spielt, wenn die Erinnerung erscheint": "Відтворюється, коли з'являється нагадування"
+ "Spielt, wenn die Erinnerung erscheint": "Відтворюється, коли з'являється нагадування",
+ "Neue Notiz": "Нова нотатка",
+ "Ohne Titel": "Без назви",
+ "Notiz löschen": "Видалити нотатку",
+ "Keine Notizen": "Немає нотаток"
 }

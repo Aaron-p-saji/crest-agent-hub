@@ -2528,5 +2528,9 @@
  "Sprechende": "Interlocuteurs",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Indisponible sur les bords gauche et droit de l'écran",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Non visible lorsque le style fermé est réglé sur Ligne",
- "Spielt, wenn die Erinnerung erscheint": "Se joue quand le rappel apparaît"
+ "Spielt, wenn die Erinnerung erscheint": "Se joue quand le rappel apparaît",
+ "Neue Notiz": "Nouvelle note",
+ "Ohne Titel": "Sans titre",
+ "Notiz löschen": "Supprimer la note",
+ "Keine Notizen": "Aucune note"
 }
