@@ -2528,5 +2528,8 @@
  "Sprechende": "बोलने वाले",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "बाईं और दाईं स्क्रीन किनारों पर उपलब्ध नहीं",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "बंद रूप लाइन पर सेट होने पर दिखाई नहीं देता",
- "Spielt, wenn die Erinnerung erscheint": "जब रिमाइंडर दिखता है तब बजती है"
+ "Spielt, wenn die Erinnerung erscheint": "जब रिमाइंडर दिखता है तब बजती है",
+ "Getrunken pro Tag": "प्रतिदिन पिया गया पानी",
+ "vs. Vorwoche": "पिछले सप्ताह की तुलना में",
+ "Ø {amount}/Tag": "औसत {amount}/दिन"
 }

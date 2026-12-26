@@ -2528,5 +2528,8 @@
  "Sprechende": "話者",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "画面の左右の端では利用できません",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "閉じたスタイルがラインの場合は表示されません",
- "Spielt, wenn die Erinnerung erscheint": "リマインダーが表示されたときに鳴ります"
+ "Spielt, wenn die Erinnerung erscheint": "リマインダーが表示されたときに鳴ります",
+ "Getrunken pro Tag": "1日あたりの水分摂取量",
+ "vs. Vorwoche": "先週比",
+ "Ø {amount}/Tag": "平均 {amount}/日"
 }

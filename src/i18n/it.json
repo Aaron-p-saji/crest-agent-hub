@@ -2528,5 +2528,8 @@
  "Sprechende": "Chi parla",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Non disponibile sui bordi sinistro e destro dello schermo",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Non visibile quando lo stile chiuso è impostato su Linea",
- "Spielt, wenn die Erinnerung erscheint": "Suona quando compare il promemoria"
+ "Spielt, wenn die Erinnerung erscheint": "Suona quando compare il promemoria",
+ "Getrunken pro Tag": "Bevuto al giorno",
+ "vs. Vorwoche": "rispetto alla settimana scorsa",
+ "Ø {amount}/Tag": "Media {amount}/giorno"
 }

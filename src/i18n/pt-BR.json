@@ -2528,5 +2528,8 @@
  "Sprechende": "Falantes",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Indisponível nas bordas esquerda e direita da tela",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Não visível quando o estilo fechado está em Linha",
- "Spielt, wenn die Erinnerung erscheint": "Toca quando o lembrete aparece"
+ "Spielt, wenn die Erinnerung erscheint": "Toca quando o lembrete aparece",
+ "Getrunken pro Tag": "Bebido por dia",
+ "vs. Vorwoche": "vs. semana anterior",
+ "Ø {amount}/Tag": "Média {amount}/dia"
 }
