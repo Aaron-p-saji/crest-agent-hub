@@ -2547,5 +2547,12 @@
  "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "僅在啟用行事曆工具時才會觸發提醒。",
  "Songtext hinzufügen": "新增歌詞",
  "Songtext bearbeiten": "編輯歌詞",
- "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "貼上歌詞或 LRC (例如 [00:12.34] 歌詞)"
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "貼上歌詞或 LRC (例如 [00:12.34] 歌詞)",
+ "Symbol ändern …": "變更圖示 …",
+ "Standard-Symbol wiederherstellen": "還原預設圖示",
+ "Symbol konnte nicht geladen werden": "無法載入圖示",
+ "Eigene App-Symbole": "自訂應用程式圖示",
+ "1 App mit eigenem Symbol auf der Taskleiste": "工作列上有 1 個使用自訂圖示的應用程式",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "工作列上有 {n} 個使用自訂圖示的應用程式",
+ "Alle zurücksetzen": "全部重設"
 }

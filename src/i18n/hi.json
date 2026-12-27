@@ -2548,5 +2548,12 @@
  "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "रिमाइंडर केवल तभी चलते हैं जब कैलेंडर टूल चालू हो।",
  "Songtext hinzufügen": "बोल जोड़ें",
  "Songtext bearbeiten": "बोल संपादित करें",
- "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "बोल या LRC पेस्ट करें (जैसे [00:12.34] पंक्ति)"
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "बोल या LRC पेस्ट करें (जैसे [00:12.34] पंक्ति)",
+ "Symbol ändern …": "आइकन बदलें …",
+ "Standard-Symbol wiederherstellen": "डिफ़ॉल्ट आइकन रीसेट करें",
+ "Symbol konnte nicht geladen werden": "आइकन लोड नहीं हो सका",
+ "Eigene App-Symbole": "कस्टम ऐप आइकन",
+ "1 App mit eigenem Symbol auf der Taskleiste": "टास्कबार पर कस्टम आइकन वाला 1 ऐप",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "टास्कबार पर कस्टम आइकन वाले {n} ऐप",
+ "Alle zurücksetzen": "सभी रीसेट करें"
 }

@@ -2548,5 +2548,12 @@
  "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Los recordatorios solo funcionan con la herramienta Calendario activada.",
  "Songtext hinzufügen": "Añadir letra",
  "Songtext bearbeiten": "Editar letra",
- "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Pega la letra o LRC (p. ej., [00:12.34] Línea)"
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Pega la letra o LRC (p. ej., [00:12.34] Línea)",
+ "Symbol ändern …": "Cambiar icono …",
+ "Standard-Symbol wiederherstellen": "Restablecer icono",
+ "Symbol konnte nicht geladen werden": "No se pudo cargar el icono",
+ "Eigene App-Symbole": "Iconos personalizados de apps",
+ "1 App mit eigenem Symbol auf der Taskleiste": "1 app con icono personalizado en la barra de tareas",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} apps con icono personalizado en la barra de tareas",
+ "Alle zurücksetzen": "Restablecer todo"
 }

@@ -2548,5 +2548,12 @@
  "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "リマインダーはカレンダーツールが有効な間のみ動作します。",
  "Songtext hinzufügen": "歌詞を追加",
  "Songtext bearbeiten": "歌詞を編集",
- "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "歌詞またはLRCを貼り付け (例: [00:12.34] 歌詞)"
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "歌詞またはLRCを貼り付け (例: [00:12.34] 歌詞)",
+ "Symbol ändern …": "アイコンを変更 …",
+ "Standard-Symbol wiederherstellen": "アイコンをリセット",
+ "Symbol konnte nicht geladen werden": "アイコンを読み込めませんでした",
+ "Eigene App-Symbole": "カスタムアプリアイコン",
+ "1 App mit eigenem Symbol auf der Taskleiste": "タスクバーにカスタムアイコンを設定したアプリ 1 件",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "タスクバーにカスタムアイコンを設定したアプリ {n} 件",
+ "Alle zurücksetzen": "すべてリセット"
 }

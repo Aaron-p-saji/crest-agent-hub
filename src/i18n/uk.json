@@ -2547,5 +2547,12 @@
  "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Нагадування працюють лише тоді, коли ввімкнено інструмент «Календар».",
  "Songtext hinzufügen": "Додати текст",
  "Songtext bearbeiten": "Редагувати текст",
- "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Вставте текст або LRC (напр. [00:12.34] Рядок)"
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Вставте текст або LRC (напр. [00:12.34] Рядок)",
+ "Symbol ändern …": "Змінити значок …",
+ "Standard-Symbol wiederherstellen": "Скинути значок",
+ "Symbol konnte nicht geladen werden": "Не вдалося завантажити значок",
+ "Eigene App-Symbole": "Власні значки програм",
+ "1 App mit eigenem Symbol auf der Taskleiste": "1 програма з власним значком на панелі завдань",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} програм із власними значками на панелі завдань",
+ "Alle zurücksetzen": "Скинути всі"
 }

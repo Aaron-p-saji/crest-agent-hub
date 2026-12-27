@@ -2548,5 +2548,12 @@
  "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Напоминания работают только при включённом инструменте «Календарь».",
  "Songtext hinzufügen": "Добавить текст",
  "Songtext bearbeiten": "Редактировать текст",
- "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Вставьте текст или LRC (напр. [00:12.34] Строка)"
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Вставьте текст или LRC (напр. [00:12.34] Строка)",
+ "Symbol ändern …": "Изменить значок …",
+ "Standard-Symbol wiederherstellen": "Сбросить значок",
+ "Symbol konnte nicht geladen werden": "Не удалось загрузить значок",
+ "Eigene App-Symbole": "Пользовательские значки приложений",
+ "1 App mit eigenem Symbol auf der Taskleiste": "1 приложение со своим значком на панели задач",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} приложений со своими значками на панели задач",
+ "Alle zurücksetzen": "Сбросить все"
 }

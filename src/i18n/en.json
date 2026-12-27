@@ -2548,5 +2548,12 @@
  "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Reminders only run while the Calendar tool is on.",
  "Songtext hinzufügen": "Add lyrics",
  "Songtext bearbeiten": "Edit lyrics",
- "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Paste lyrics or LRC (e.g. [00:12.34] Line)"
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Paste lyrics or LRC (e.g. [00:12.34] Line)",
+ "Symbol ändern …": "Change icon …",
+ "Standard-Symbol wiederherstellen": "Reset icon",
+ "Symbol konnte nicht geladen werden": "Could not load icon",
+ "Eigene App-Symbole": "Custom app icons",
+ "1 App mit eigenem Symbol auf der Taskleiste": "1 app with a custom icon on the taskbar",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} apps with custom icons on the taskbar",
+ "Alle zurücksetzen": "Reset all"
 }

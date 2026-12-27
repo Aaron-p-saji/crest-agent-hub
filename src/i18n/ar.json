@@ -2548,5 +2548,12 @@
  "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "تعمل التذكيرات فقط عندما تكون أداة التقويم مفعّلة.",
  "Songtext hinzufügen": "إضافة كلمات الأغنية",
  "Songtext bearbeiten": "تعديل كلمات الأغنية",
- "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "الصق كلمات الأغنية أو LRC (مثل [00:12.34] سطر)"
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "الصق كلمات الأغنية أو LRC (مثل [00:12.34] سطر)",
+ "Symbol ändern …": "تغيير الأيقونة …",
+ "Standard-Symbol wiederherstellen": "استعادة الأيقونة الافتراضية",
+ "Symbol konnte nicht geladen werden": "تعذر تحميل الأيقونة",
+ "Eigene App-Symbole": "أيقونات التطبيقات المخصصة",
+ "1 App mit eigenem Symbol auf der Taskleiste": "تطبيق واحد بأيقونة مخصصة على شريط المهام",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} تطبيقات بأيقونات مخصصة على شريط المهام",
+ "Alle zurücksetzen": "إعادة تعيين الكل"
 }

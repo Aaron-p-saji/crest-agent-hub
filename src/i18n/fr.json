@@ -2548,5 +2548,12 @@
  "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Les rappels ne fonctionnent que lorsque l'outil Calendrier est activé.",
  "Songtext hinzufügen": "Ajouter les paroles",
  "Songtext bearbeiten": "Modifier les paroles",
- "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Collez les paroles ou du LRC (ex. [00:12.34] Ligne)"
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Collez les paroles ou du LRC (ex. [00:12.34] Ligne)",
+ "Symbol ändern …": "Changer l'icône …",
+ "Standard-Symbol wiederherstellen": "Rétablir l'icône par défaut",
+ "Symbol konnte nicht geladen werden": "Impossible de charger l'icône",
+ "Eigene App-Symbole": "Icônes d'applications personnalisées",
+ "1 App mit eigenem Symbol auf der Taskleiste": "1 application avec une icône personnalisée dans la barre des tâches",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} applications avec une icône personnalisée dans la barre des tâches",
+ "Alle zurücksetzen": "Tout réinitialiser"
 }
