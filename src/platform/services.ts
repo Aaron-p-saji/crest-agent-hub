@@ -555,6 +555,8 @@ export const display = {
     behind?: boolean;
     /** Keep room for the notch (Windows, src/notch/room.ts): the monitors that keep a strip, how far the closed notch reaches in (CSS px), and on which edge. */
     strips?: { monitor: string; reach: number; top: boolean }[];
+    /** Outer screen-edge padding (Windows, #263): 0 to 24 px reserved on all four edges without a bar or notch strip. */
+    edgePadding?: number;
   }) => {
     if (isNative) void invoke("display_apply", { config });
   },

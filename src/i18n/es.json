@@ -2528,5 +2528,7 @@
  "Sprechende": "Quién habla",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "No disponible en los bordes izquierdo y derecho de la pantalla",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "No es visible cuando el estilo cerrado está en Línea",
- "Spielt, wenn die Erinnerung erscheint": "Suena cuando aparece el recordatorio"
+ "Spielt, wenn die Erinnerung erscheint": "Suena cuando aparece el recordatorio",
+ "Abstand zum Bildschirmrand": "Margen en los bordes de la pantalla",
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "Margen alrededor de los cuatro bordes de la pantalla para ventanas maximizadas. Los bordes con barra de tareas o notch conservan su franja; la pantalla completa la cubre"
 }

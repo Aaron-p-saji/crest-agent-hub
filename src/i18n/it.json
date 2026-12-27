@@ -2528,5 +2528,7 @@
  "Sprechende": "Chi parla",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Non disponibile sui bordi sinistro e destro dello schermo",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Non visibile quando lo stile chiuso è impostato su Linea",
- "Spielt, wenn die Erinnerung erscheint": "Suona quando compare il promemoria"
+ "Spielt, wenn die Erinnerung erscheint": "Suona quando compare il promemoria",
+ "Abstand zum Bildschirmrand": "Margine ai bordi dello schermo",
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "Margine lungo tutti e quattro i bordi dello schermo per le finestre ingrandite. I bordi con la barra o il notch mantengono la propria fascia; lo schermo intero la copre"
 }

@@ -107,6 +107,7 @@ import { detectPlace } from "../weather/store";
 import { checkForUpdate, installUpdate, update } from "../../lib/update";
 import { across } from "../../notch/edge";
 import { EdgeSettings } from "../../notch/EdgeSettings";
+import { EDGE_PADDING_MAX } from "../window/model";
 import { SizeSettings } from "../../notch/SizeSettings";
 import { FULLSCREEN_HOLD_MAX, FULLSCREEN_HOLD_MIN, FULLSCREEN_HOLD_STEP } from "../../notch/focusRules";
 import { PortableNote } from "../portable/PortableNote";
@@ -1445,9 +1446,12 @@ function Display() {
       )}
       {/* A Windows appbar (src-tauri/src/notch_strip.rs); a Mac and Linux have none. */}
       {!noWinApis && (
-        <Row icon="fit_screen" label={t("Platz für die Notch freihalten")} hint={t("Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab")}>
-          <Switch label={t("Platz für die Notch freihalten")} checked={s.behavior.keepRoom} onChange={(keepRoom) => updateSettings((cur) => ({ behavior: { ...cur.behavior, keepRoom } }))} />
-        </Row>
+        <>
+          <Row icon="fit_screen" label={t("Platz für die Notch freihalten")} hint={t("Maximierte Fenster enden an der geschlossenen Notch, am oberen oder unteren Rand. Der Streifen geht über die ganze Breite des Bildschirms; Spiele im Vollbild decken ihn weiter ab")}>
+            <Switch label={t("Platz für die Notch freihalten")} checked={s.behavior.keepRoom} onChange={(keepRoom) => updateSettings((cur) => ({ behavior: { ...cur.behavior, keepRoom } }))} />
+          </Row>
+          <EdgePaddingRow value={s.behavior.edgePadding} onChange={(edgePadding) => updateSettings((cur) => ({ behavior: { ...cur.behavior, edgePadding } }))} />
+        </>
       )}
       <ClosedStyle />
       {/* Closed, on hover and open together (#162). */}
@@ -1579,6 +1583,35 @@ function Display() {
         </Row>
       )}
     </Group>
+  );
+}
+
+/** Outer screen-edge padding slider (Windows, #263): shows live value while dragging and commits once on release. */
+function EdgePaddingRow({ value, onChange }: { value: number; onChange: (v: number) => void }) {
+  const dragged = useRef<number | undefined>(undefined);
+  const [shown, setShown] = useState<number>();
+  const hold = (v: number) => {
+    dragged.current = v;
+    setShown(v);
+  };
+  const release = () => {
+    if (dragged.current !== undefined) onChange(dragged.current);
+    dragged.current = undefined;
+    setShown(undefined);
+  };
+  const v = shown ?? value;
+  const text = v === 0 ? t("Aus") : `${v} px`;
+  return (
+    <Row
+      icon="padding"
+      label={t("Abstand zum Bildschirmrand")}
+      hint={t("Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab")}
+    >
+      <div className="flex w-52 items-center gap-2">
+        <Slider label={t("Abstand zum Bildschirmrand")} value={v} min={0} max={EDGE_PADDING_MAX} step={1} valueText={text} onChange={hold} onRelease={release} />
+        <span className="tabular w-14 shrink-0 text-end text-caption text-label-2">{text}</span>
+      </div>
+    </Row>
   );
 }
 

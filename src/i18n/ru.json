@@ -2528,5 +2528,7 @@
  "Sprechende": "Говорящие",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Недоступно на левом и правом краях экрана",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не отображается, пока для закрытого вида выбрана Линия",
- "Spielt, wenn die Erinnerung erscheint": "Звучит, когда появляется напоминание"
+ "Spielt, wenn die Erinnerung erscheint": "Звучит, когда появляется напоминание",
+ "Abstand zum Bildschirmrand": "Отступ от краёв экрана",
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "Отступ по всем четырём краям экрана для развёрнутых окон. Края с панелью задач или вырезом сохраняют свою полосу; полноэкранные приложения перекрывают её"
 }

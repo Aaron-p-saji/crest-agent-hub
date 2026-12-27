@@ -92,7 +92,7 @@ let lastDisplay = "";
 let lastScale = 100;
 const syncDisplay = () => {
   const { display, gaming, behavior } = settings.get();
-  const rules = JSON.stringify([behavior.rules, behavior.apps, behavior.scale, behavior.behind]);
+  const rules = JSON.stringify([behavior.rules, behavior.apps, behavior.scale, behavior.behind, behavior.edgePadding]);
   const key = `${rules}|${display.monitor}|${display.monitorMode}|${display.monitorBehavior}|${display.offset}|${placementKey()}|${gaming.mode}|${gaming.monitor}|${JSON.stringify(roomStrips())}`;
   if (key === lastDisplay) return;
   lastDisplay = key;

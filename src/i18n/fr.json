@@ -2528,5 +2528,7 @@
  "Sprechende": "Interlocuteurs",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Indisponible sur les bords gauche et droit de l'écran",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Non visible lorsque le style fermé est réglé sur Ligne",
- "Spielt, wenn die Erinnerung erscheint": "Se joue quand le rappel apparaît"
+ "Spielt, wenn die Erinnerung erscheint": "Se joue quand le rappel apparaît",
+ "Abstand zum Bildschirmrand": "Marge aux bords de l'écran",
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "Marge autour des quatre bords de l'écran pour les fenêtres agrandies. Les bords ayant déjà la barre ou l'encoche gardent leur bande ; le plein écran la recouvre"
 }

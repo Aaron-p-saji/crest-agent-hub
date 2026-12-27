@@ -2528,5 +2528,7 @@
  "Sprechende": "話者",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "画面の左右の端では利用できません",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "閉じたスタイルがラインの場合は表示されません",
- "Spielt, wenn die Erinnerung erscheint": "リマインダーが表示されたときに鳴ります"
+ "Spielt, wenn die Erinnerung erscheint": "リマインダーが表示されたときに鳴ります",
+ "Abstand zum Bildschirmrand": "画面端の余白",
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "最大化したウィンドウのために画面の四辺に余白を設けます。タスクバーやノッチの領域がある辺はそのまま維持され、フルスクリーンアプリは覆います"
 }
