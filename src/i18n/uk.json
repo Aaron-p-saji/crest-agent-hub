@@ -2527,5 +2527,7 @@
  "Sprechende": "Хто говорить",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Недоступно на лівому та правому краях екрана",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Не відображається, доки для закритого вигляду вибрано Лінію",
- "Spielt, wenn die Erinnerung erscheint": "Відтворюється, коли з'являється нагадування"
+ "Spielt, wenn die Erinnerung erscheint": "Відтворюється, коли з'являється нагадування",
+ "Abstand zum Bildschirmrand": "Відступ від країв екрана",
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "Відступ уздовж усіх чотирьох країв екрана для розгорнутих вікон. Краї з панеллю завдань або вирізом зберігають свою смугу; повноекранні програми перекривають її"
 }

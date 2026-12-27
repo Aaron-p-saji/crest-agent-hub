@@ -1179,9 +1179,9 @@ pub fn run() {
 /// the exit with it. A second run finds nothing left to do.
 #[cfg(windows)]
 fn on_exit(app: &AppHandle) {
-    // First, before a recording's finish can wait 5 s.
-    taskbar::shutdown();
+    // First, before a recording's finish can wait 5 s. Stop notch/padding strips before taskbar shutdown refreshes them.
     notch_strip::shutdown();
+    taskbar::shutdown();
     taskbar::keys::on_exit(app);
     // A recording still running when Crest quits is finished, so the file is complete.
     capture::finish_on_exit(app);

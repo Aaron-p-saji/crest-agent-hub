@@ -2528,5 +2528,7 @@
  "Sprechende": "Falantes",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Indisponível nas bordas esquerda e direita da tela",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Não visível quando o estilo fechado está em Linha",
- "Spielt, wenn die Erinnerung erscheint": "Toca quando o lembrete aparece"
+ "Spielt, wenn die Erinnerung erscheint": "Toca quando o lembrete aparece",
+ "Abstand zum Bildschirmrand": "Margem nas bordas da tela",
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "Margem nas quatro bordas da tela para janelas maximizadas. Bordas com barra de tarefas ou notch mantêm sua faixa; apps em tela cheia continuam cobrindo"
 }

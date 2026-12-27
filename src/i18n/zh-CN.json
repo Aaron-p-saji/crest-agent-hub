@@ -2528,5 +2528,7 @@
  "Sprechende": "说话者",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "在屏幕左右边缘不可用",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "折叠样式设为线条时不可见",
- "Spielt, wenn die Erinnerung erscheint": "提醒出现时播放"
+ "Spielt, wenn die Erinnerung erscheint": "提醒出现时播放",
+ "Abstand zum Bildschirmrand": "屏幕边缘留白",
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "为最大化窗口在屏幕四边留出外边距。已有任务栏或刘海预留区域的边缘保持不变；全屏应用仍会覆盖它"
 }

@@ -172,6 +172,10 @@ pub struct Config {
     #[serde(default)]
     #[cfg_attr(not(windows), allow(dead_code))]
     strips: Vec<Room>,
+    /// Outer screen-edge padding (#263, Windows): 0 to 24 px reserved on all four edges without a bar or notch strip.
+    #[serde(default)]
+    #[cfg_attr(not(windows), allow(dead_code))]
+    edge_padding: f64,
 }
 
 /// One monitor's strip in Config: how far the closed notch reaches in from its edge, CSS px, and whether that edge is the top one.
@@ -213,6 +217,7 @@ impl Default for Config {
             along: 0.0,
             behind: false,
             strips: Vec::new(),
+            edge_padding: 0.0,
         }
     }
 }
@@ -330,7 +335,12 @@ pub fn display_apply(mut config: Config, window: WebviewWindow, state: State<'_,
     let zoom = config.zoom;
     hit.set_edge(&config.edge);
     #[cfg(windows)]
-    crate::notch_strip::wish(config.strips.iter().map(|r| (r.monitor.clone(), r.reach)).collect(), zoom, config.strips.first().is_none_or(|r| r.top));
+    crate::notch_strip::wish(
+        config.strips.iter().map(|r| (r.monitor.clone(), r.reach)).collect(),
+        zoom,
+        config.strips.first().is_none_or(|r| r.top),
+        config.edge_padding,
+    );
     *state.config.lock().unwrap() = config;
     // The window's size follows the edge and the zoom in `place`.
     if zoomed {

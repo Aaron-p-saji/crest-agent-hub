@@ -2528,5 +2528,7 @@
  "Sprechende": "Speakers",
  "Auf dem linken und rechten Bildschirmrand nicht verfügbar": "Not available on the left and right screen edges",
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Not visible while the closed look is set to Line",
- "Spielt, wenn die Erinnerung erscheint": "Plays when the reminder appears"
+ "Spielt, wenn die Erinnerung erscheint": "Plays when the reminder appears",
+ "Abstand zum Bildschirmrand": "Screen-edge padding",
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "Margin around all four screen edges for maximized windows. Edges with a taskbar or notch strip keep theirs; full-screen apps still cover it"
 }
