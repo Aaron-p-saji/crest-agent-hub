@@ -2531,5 +2531,19 @@
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Não visível quando o estilo fechado está em Linha",
  "Spielt, wenn die Erinnerung erscheint": "Toca quando o lembrete aparece",
  "Abstand zum Bildschirmrand": "Margem nas bordas da tela",
- "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "Margem nas quatro bordas da tela para janelas maximizadas. Bordas com barra de tarefas ou notch mantêm sua faixa; apps em tela cheia continuam cobrindo"
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "Margem nas quatro bordas da tela para janelas maximizadas. Bordas com barra de tarefas ou notch mantêm sua faixa; apps em tela cheia continuam cobrindo",
+ "Neuer Termin": "Novo evento",
+ "Termin bearbeiten": "Editar evento",
+ "Lokal (Crest)": "Local (Crest)",
+ "Ort (optional)": "Local (opcional)",
+ "Notiz (optional)": "Nota (opcional)",
+ "Speichern …": "Salvando …",
+ "Speichern fehlgeschlagen": "Falha ao salvar",
+ "Zu viele lokale Termine": "Muitos eventos locais",
+ "Neue Termine bleiben lokal in Crest": "Novos eventos ficam salvos localmente no Crest",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "Crie eventos locais ou adicione um link ICS (Google, Outlook, iCloud) ou uma conta CalDAV.",
+ "Startzeit": "Hora de início",
+ "Endzeit": "Hora de término",
+ "Dieser Termin wurde bereits gelöscht": "Este evento já foi excluído",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Lembretes só funcionam com a ferramenta Calendário ativa."
 }

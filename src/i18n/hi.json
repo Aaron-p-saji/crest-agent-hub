@@ -2531,5 +2531,19 @@
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "बंद रूप लाइन पर सेट होने पर दिखाई नहीं देता",
  "Spielt, wenn die Erinnerung erscheint": "जब रिमाइंडर दिखता है तब बजती है",
  "Abstand zum Bildschirmrand": "स्क्रीन किनारों पर दूरी",
- "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "मैक्सिमाइज़ विंडो के लिए चारों स्क्रीन किनारों पर खाली जगह। टास्कबार या नॉच वाले किनारे अपनी पट्टी रखते हैं; फ़ुल-स्क्रीन ऐप इसे ढक लेते हैं"
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "मैक्सिमाइज़ विंडो के लिए चारों स्क्रीन किनारों पर खाली जगह। टास्कबार या नॉच वाले किनारे अपनी पट्टी रखते हैं; फ़ुल-स्क्रीन ऐप इसे ढक लेते हैं",
+ "Neuer Termin": "नया ईवेंट",
+ "Termin bearbeiten": "ईवेंट संपादित करें",
+ "Lokal (Crest)": "स्थानीय (Crest)",
+ "Ort (optional)": "स्थान (वैकल्पिक)",
+ "Notiz (optional)": "नोट (वैकल्पिक)",
+ "Speichern …": "सहेजा जा रहा है …",
+ "Speichern fehlgeschlagen": "सहेजना विफल रहा",
+ "Zu viele lokale Termine": "बहुत अधिक स्थानीय ईवेंट",
+ "Neue Termine bleiben lokal in Crest": "नए ईवेंट Crest में स्थानीय रूप से सहेजे जाते हैं",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "स्थानीय ईवेंट बनाएं या ICS लिंक (Google, Outlook, iCloud) या CalDAV खाता जोड़ें।",
+ "Startzeit": "शुरू होने का समय",
+ "Endzeit": "समाप्त होने का समय",
+ "Dieser Termin wurde bereits gelöscht": "यह इवेंट पहले ही हटा दिया गया है",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "रिमाइंडर केवल तभी चलते हैं जब कैलेंडर टूल चालू हो।"
 }

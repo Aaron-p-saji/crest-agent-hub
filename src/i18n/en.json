@@ -2531,5 +2531,19 @@
  "Bei der dünnen Linie als geschlossenem Stil nicht sichtbar": "Not visible while the closed look is set to Line",
  "Spielt, wenn die Erinnerung erscheint": "Plays when the reminder appears",
  "Abstand zum Bildschirmrand": "Screen-edge padding",
- "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "Margin around all four screen edges for maximized windows. Edges with a taskbar or notch strip keep theirs; full-screen apps still cover it"
+ "Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab": "Margin around all four screen edges for maximized windows. Edges with a taskbar or notch strip keep theirs; full-screen apps still cover it",
+ "Neuer Termin": "New event",
+ "Termin bearbeiten": "Edit event",
+ "Lokal (Crest)": "Local (Crest)",
+ "Ort (optional)": "Location (optional)",
+ "Notiz (optional)": "Note (optional)",
+ "Speichern …": "Saving …",
+ "Speichern fehlgeschlagen": "Save failed",
+ "Zu viele lokale Termine": "Too many local events",
+ "Neue Termine bleiben lokal in Crest": "New events stay local in Crest",
+ "Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.": "Create local events or add an ICS link (Google, Outlook, iCloud) or a CalDAV account.",
+ "Startzeit": "Start time",
+ "Endzeit": "End time",
+ "Dieser Termin wurde bereits gelöscht": "This event was already deleted",
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Reminders only run while the Calendar tool is on."
 }
