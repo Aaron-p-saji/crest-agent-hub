@@ -2545,5 +2545,8 @@
  "Startzeit": "Hora de início",
  "Endzeit": "Hora de término",
  "Dieser Termin wurde bereits gelöscht": "Este evento já foi excluído",
- "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Lembretes só funcionam com a ferramenta Calendário ativa."
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Lembretes só funcionam com a ferramenta Calendário ativa.",
+ "Songtext hinzufügen": "Adicionar letra",
+ "Songtext bearbeiten": "Editar letra",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Cole a letra ou LRC (ex.: [00:12.34] Linha)"
 }

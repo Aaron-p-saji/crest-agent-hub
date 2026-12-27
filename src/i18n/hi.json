@@ -2545,5 +2545,8 @@
  "Startzeit": "शुरू होने का समय",
  "Endzeit": "समाप्त होने का समय",
  "Dieser Termin wurde bereits gelöscht": "यह इवेंट पहले ही हटा दिया गया है",
- "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "रिमाइंडर केवल तभी चलते हैं जब कैलेंडर टूल चालू हो।"
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "रिमाइंडर केवल तभी चलते हैं जब कैलेंडर टूल चालू हो।",
+ "Songtext hinzufügen": "बोल जोड़ें",
+ "Songtext bearbeiten": "बोल संपादित करें",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "बोल या LRC पेस्ट करें (जैसे [00:12.34] पंक्ति)"
 }

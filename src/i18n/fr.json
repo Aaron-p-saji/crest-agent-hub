@@ -2545,5 +2545,8 @@
  "Startzeit": "Heure de début",
  "Endzeit": "Heure de fin",
  "Dieser Termin wurde bereits gelöscht": "Cet événement a déjà été supprimé",
- "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Les rappels ne fonctionnent que lorsque l'outil Calendrier est activé."
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "Les rappels ne fonctionnent que lorsque l'outil Calendrier est activé.",
+ "Songtext hinzufügen": "Ajouter les paroles",
+ "Songtext bearbeiten": "Modifier les paroles",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Collez les paroles ou du LRC (ex. [00:12.34] Ligne)"
 }

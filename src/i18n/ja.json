@@ -2545,5 +2545,8 @@
  "Startzeit": "開始時刻",
  "Endzeit": "終了時刻",
  "Dieser Termin wurde bereits gelöscht": "この予定はすでに削除されています",
- "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "リマインダーはカレンダーツールが有効な間のみ動作します。"
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "リマインダーはカレンダーツールが有効な間のみ動作します。",
+ "Songtext hinzufügen": "歌詞を追加",
+ "Songtext bearbeiten": "歌詞を編集",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "歌詞またはLRCを貼り付け (例: [00:12.34] 歌詞)"
 }

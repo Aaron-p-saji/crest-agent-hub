@@ -2545,5 +2545,8 @@
  "Startzeit": "وقت البدء",
  "Endzeit": "وقت الانتهاء",
  "Dieser Termin wurde bereits gelöscht": "تم حذف هذا الحدث بالفعل",
- "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "تعمل التذكيرات فقط عندما تكون أداة التقويم مفعّلة."
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "تعمل التذكيرات فقط عندما تكون أداة التقويم مفعّلة.",
+ "Songtext hinzufügen": "إضافة كلمات الأغنية",
+ "Songtext bearbeiten": "تعديل كلمات الأغنية",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "الصق كلمات الأغنية أو LRC (مثل [00:12.34] سطر)"
 }

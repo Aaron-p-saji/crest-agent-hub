@@ -2545,5 +2545,8 @@
  "Startzeit": "Ora di inizio",
  "Endzeit": "Ora di fine",
  "Dieser Termin wurde bereits gelöscht": "Questo evento è già stato eliminato",
- "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "I promemoria funzionano solo con lo strumento Calendario attivo."
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "I promemoria funzionano solo con lo strumento Calendario attivo.",
+ "Songtext hinzufügen": "Aggiungi testo",
+ "Songtext bearbeiten": "Modifica testo",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "Incolla il testo o LRC (es. [00:12.34] Riga)"
 }

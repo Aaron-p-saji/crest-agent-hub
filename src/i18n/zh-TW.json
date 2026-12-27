@@ -2544,5 +2544,8 @@
  "Startzeit": "開始時間",
  "Endzeit": "結束時間",
  "Dieser Termin wurde bereits gelöscht": "此行程已被刪除",
- "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "僅在啟用行事曆工具時才會觸發提醒。"
+ "Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.": "僅在啟用行事曆工具時才會觸發提醒。",
+ "Songtext hinzufügen": "新增歌詞",
+ "Songtext bearbeiten": "編輯歌詞",
+ "Songtext oder LRC einfügen (z. B. [00:12.34] Zeile)": "貼上歌詞或 LRC (例如 [00:12.34] 歌詞)"
 }
