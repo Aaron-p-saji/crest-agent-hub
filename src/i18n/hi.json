@@ -2559,5 +2559,8 @@
  "Neue Notiz": "नया नोट",
  "Ohne Titel": "बिना शीर्षक",
  "Notiz löschen": "नोट हटाएँ",
- "Keine Notizen": "कोई नोट नहीं"
+ "Keine Notizen": "कोई नोट नहीं",
+ "Getrunken pro Tag": "प्रतिदिन पिया गया पानी",
+ "vs. Vorwoche": "पिछले सप्ताह की तुलना में",
+ "Ø {amount}/Tag": "औसत {amount}/दिन"
 }

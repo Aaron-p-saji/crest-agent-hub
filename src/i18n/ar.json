@@ -2559,5 +2559,8 @@
  "Neue Notiz": "ملاحظة جديدة",
  "Ohne Titel": "بدون عنوان",
  "Notiz löschen": "حذف الملاحظة",
- "Keine Notizen": "لا توجد ملاحظات"
+ "Keine Notizen": "لا توجد ملاحظات",
+ "Getrunken pro Tag": "كمية الماء يومياً",
+ "vs. Vorwoche": "مقارنة بالأسبوع الماضي",
+ "Ø {amount}/Tag": "المتوسط {amount}/يوم"
 }

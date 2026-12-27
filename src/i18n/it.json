@@ -2559,5 +2559,8 @@
  "Neue Notiz": "Nuova nota",
  "Ohne Titel": "Senza titolo",
  "Notiz löschen": "Elimina nota",
- "Keine Notizen": "Nessuna nota"
+ "Keine Notizen": "Nessuna nota",
+ "Getrunken pro Tag": "Bevuto al giorno",
+ "vs. Vorwoche": "rispetto alla settimana scorsa",
+ "Ø {amount}/Tag": "Media {amount}/giorno"
 }

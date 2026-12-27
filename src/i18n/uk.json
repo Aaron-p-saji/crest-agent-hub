@@ -2558,5 +2558,8 @@
  "Neue Notiz": "Нова нотатка",
  "Ohne Titel": "Без назви",
  "Notiz löschen": "Видалити нотатку",
- "Keine Notizen": "Немає нотаток"
+ "Keine Notizen": "Немає нотаток",
+ "Getrunken pro Tag": "Випито за день",
+ "vs. Vorwoche": "до минулого тижня",
+ "Ø {amount}/Tag": "У середньому {amount}/день"
 }

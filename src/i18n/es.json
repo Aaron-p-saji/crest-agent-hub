@@ -2559,5 +2559,8 @@
  "Neue Notiz": "Nueva nota",
  "Ohne Titel": "Sin título",
  "Notiz löschen": "Eliminar nota",
- "Keine Notizen": "Sin notas"
+ "Keine Notizen": "Sin notas",
+ "Getrunken pro Tag": "Bebido por día",
+ "vs. Vorwoche": "vs. semana anterior",
+ "Ø {amount}/Tag": "Media {amount}/día"
 }

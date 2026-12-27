@@ -2559,5 +2559,8 @@
  "Neue Notiz": "Новая заметка",
  "Ohne Titel": "Без названия",
  "Notiz löschen": "Удалить заметку",
- "Keine Notizen": "Нет заметок"
+ "Keine Notizen": "Нет заметок",
+ "Getrunken pro Tag": "Выпито за день",
+ "vs. Vorwoche": "к прошлой неделе",
+ "Ø {amount}/Tag": "В среднем {amount}/день"
 }

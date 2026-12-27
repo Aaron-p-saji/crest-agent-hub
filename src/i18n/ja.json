@@ -2559,5 +2559,8 @@
  "Neue Notiz": "新しいメモ",
  "Ohne Titel": "無題",
  "Notiz löschen": "メモを削除",
- "Keine Notizen": "メモはありません"
+ "Keine Notizen": "メモはありません",
+ "Getrunken pro Tag": "1日あたりの水分摂取量",
+ "vs. Vorwoche": "先週比",
+ "Ø {amount}/Tag": "平均 {amount}/日"
 }

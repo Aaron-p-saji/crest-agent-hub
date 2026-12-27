@@ -2559,5 +2559,8 @@
  "Neue Notiz": "New note",
  "Ohne Titel": "Untitled",
  "Notiz löschen": "Delete note",
- "Keine Notizen": "No notes"
+ "Keine Notizen": "No notes",
+ "Getrunken pro Tag": "Drunk per day",
+ "vs. Vorwoche": "vs. last week",
+ "Ø {amount}/Tag": "Avg {amount}/day"
 }

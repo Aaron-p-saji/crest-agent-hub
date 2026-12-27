@@ -2558,5 +2558,8 @@
  "Neue Notiz": "新增筆記",
  "Ohne Titel": "未命名",
  "Notiz löschen": "刪除筆記",
- "Keine Notizen": "沒有筆記"
+ "Keine Notizen": "沒有筆記",
+ "Getrunken pro Tag": "每日飲水量",
+ "vs. Vorwoche": "較上週",
+ "Ø {amount}/Tag": "日均 {amount}"
 }
