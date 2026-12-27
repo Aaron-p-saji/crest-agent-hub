@@ -2554,5 +2554,9 @@
  "Eigene App-Symbole": "自訂應用程式圖示",
  "1 App mit eigenem Symbol auf der Taskleiste": "工作列上有 1 個使用自訂圖示的應用程式",
  "{n} Apps mit eigenem Symbol auf der Taskleiste": "工作列上有 {n} 個使用自訂圖示的應用程式",
- "Alle zurücksetzen": "全部重設"
+ "Alle zurücksetzen": "全部重設",
+ "Neue Notiz": "新增筆記",
+ "Ohne Titel": "未命名",
+ "Notiz löschen": "刪除筆記",
+ "Keine Notizen": "沒有筆記"
 }

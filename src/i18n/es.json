@@ -2555,5 +2555,9 @@
  "Eigene App-Symbole": "Iconos personalizados de apps",
  "1 App mit eigenem Symbol auf der Taskleiste": "1 app con icono personalizado en la barra de tareas",
  "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} apps con icono personalizado en la barra de tareas",
- "Alle zurücksetzen": "Restablecer todo"
+ "Alle zurücksetzen": "Restablecer todo",
+ "Neue Notiz": "Nueva nota",
+ "Ohne Titel": "Sin título",
+ "Notiz löschen": "Eliminar nota",
+ "Keine Notizen": "Sin notas"
 }

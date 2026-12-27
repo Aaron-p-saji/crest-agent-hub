@@ -2555,5 +2555,9 @@
  "Eigene App-Symbole": "أيقونات التطبيقات المخصصة",
  "1 App mit eigenem Symbol auf der Taskleiste": "تطبيق واحد بأيقونة مخصصة على شريط المهام",
  "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} تطبيقات بأيقونات مخصصة على شريط المهام",
- "Alle zurücksetzen": "إعادة تعيين الكل"
+ "Alle zurücksetzen": "إعادة تعيين الكل",
+ "Neue Notiz": "ملاحظة جديدة",
+ "Ohne Titel": "بدون عنوان",
+ "Notiz löschen": "حذف الملاحظة",
+ "Keine Notizen": "لا توجد ملاحظات"
 }

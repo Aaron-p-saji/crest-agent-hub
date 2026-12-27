@@ -2555,5 +2555,9 @@
  "Eigene App-Symbole": "कस्टम ऐप आइकन",
  "1 App mit eigenem Symbol auf der Taskleiste": "टास्कबार पर कस्टम आइकन वाला 1 ऐप",
  "{n} Apps mit eigenem Symbol auf der Taskleiste": "टास्कबार पर कस्टम आइकन वाले {n} ऐप",
- "Alle zurücksetzen": "सभी रीसेट करें"
+ "Alle zurücksetzen": "सभी रीसेट करें",
+ "Neue Notiz": "नया नोट",
+ "Ohne Titel": "बिना शीर्षक",
+ "Notiz löschen": "नोट हटाएँ",
+ "Keine Notizen": "कोई नोट नहीं"
 }

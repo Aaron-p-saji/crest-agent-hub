@@ -2555,5 +2555,9 @@
  "Eigene App-Symbole": "Custom app icons",
  "1 App mit eigenem Symbol auf der Taskleiste": "1 app with a custom icon on the taskbar",
  "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} apps with custom icons on the taskbar",
- "Alle zurücksetzen": "Reset all"
+ "Alle zurücksetzen": "Reset all",
+ "Neue Notiz": "New note",
+ "Ohne Titel": "Untitled",
+ "Notiz löschen": "Delete note",
+ "Keine Notizen": "No notes"
 }

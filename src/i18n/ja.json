@@ -2555,5 +2555,9 @@
  "Eigene App-Symbole": "カスタムアプリアイコン",
  "1 App mit eigenem Symbol auf der Taskleiste": "タスクバーにカスタムアイコンを設定したアプリ 1 件",
  "{n} Apps mit eigenem Symbol auf der Taskleiste": "タスクバーにカスタムアイコンを設定したアプリ {n} 件",
- "Alle zurücksetzen": "すべてリセット"
+ "Alle zurücksetzen": "すべてリセット",
+ "Neue Notiz": "新しいメモ",
+ "Ohne Titel": "無題",
+ "Notiz löschen": "メモを削除",
+ "Keine Notizen": "メモはありません"
 }

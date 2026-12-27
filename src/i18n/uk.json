@@ -2554,5 +2554,9 @@
  "Eigene App-Symbole": "Власні значки програм",
  "1 App mit eigenem Symbol auf der Taskleiste": "1 програма з власним значком на панелі завдань",
  "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} програм із власними значками на панелі завдань",
- "Alle zurücksetzen": "Скинути всі"
+ "Alle zurücksetzen": "Скинути всі",
+ "Neue Notiz": "Нова нотатка",
+ "Ohne Titel": "Без назви",
+ "Notiz löschen": "Видалити нотатку",
+ "Keine Notizen": "Немає нотаток"
 }

@@ -2555,5 +2555,9 @@
  "Eigene App-Symbole": "Icônes d'applications personnalisées",
  "1 App mit eigenem Symbol auf der Taskleiste": "1 application avec une icône personnalisée dans la barre des tâches",
  "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} applications avec une icône personnalisée dans la barre des tâches",
- "Alle zurücksetzen": "Tout réinitialiser"
+ "Alle zurücksetzen": "Tout réinitialiser",
+ "Neue Notiz": "Nouvelle note",
+ "Ohne Titel": "Sans titre",
+ "Notiz löschen": "Supprimer la note",
+ "Keine Notizen": "Aucune note"
 }

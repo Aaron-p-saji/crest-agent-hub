@@ -2555,5 +2555,9 @@
  "Eigene App-Symbole": "Пользовательские значки приложений",
  "1 App mit eigenem Symbol auf der Taskleiste": "1 приложение со своим значком на панели задач",
  "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} приложений со своими значками на панели задач",
- "Alle zurücksetzen": "Сбросить все"
+ "Alle zurücksetzen": "Сбросить все",
+ "Neue Notiz": "Новая заметка",
+ "Ohne Titel": "Без названия",
+ "Notiz löschen": "Удалить заметку",
+ "Keine Notizen": "Нет заметок"
 }
