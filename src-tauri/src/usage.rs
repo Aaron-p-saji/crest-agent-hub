@@ -751,11 +751,11 @@ fn agy_candidates() -> Vec<PathBuf> {
         .collect()
 }
 
-/// Spawns the first reachable `agy` executable with `args`, returning the executable path and child handle.
-fn spawn_agy(args: &[&str]) -> Option<(PathBuf, std::process::Child)> {
-    use std::process::Stdio;
+/// Spawns the first reachable `agy` executable with `args`, returning the executable path and child handle. `stderr` makes
+/// a new `Stdio` for each try.
+fn spawn_agy(args: &[&str], stderr: fn() -> std::process::Stdio) -> Option<(PathBuf, std::process::Child)> {
     agy_candidates().into_iter().find_map(|exe| {
-        let child = agy_command(&exe).args(args).stdout(Stdio::piped()).stderr(Stdio::null()).spawn().ok()?;
+        let child = agy_command(&exe).args(args).stdout(std::process::Stdio::piped()).stderr(stderr()).spawn().ok()?;
         Some((exe, child))
     })
 }
@@ -768,6 +768,8 @@ fn run_agy() -> Result<String, Fail> {
         match status {
             "missing" => return Err(Fail::new("not-found")),
             "ready" => return Err(Fail::new("not-signed-in")),
+            // Signed in, but the CLI could not check it: `/usage` would open Google's sign-in.
+            "failed" => return Err(Fail::new("failed")),
             _ => {
                 let exe = exe.ok_or("not-found")?;
                 agy_command(&exe)
@@ -780,16 +782,28 @@ fn run_agy() -> Result<String, Fail> {
         }
     };
     #[cfg(not(windows))]
-    let (_, child) = spawn_agy(&["-p", "/usage", "--output-format", "json", "--print-timeout", "30s"]).ok_or("not-found")?;
+    let (_, child) = spawn_agy(&["-p", "/usage", "--output-format", "json", "--print-timeout", "30s"], std::process::Stdio::null).ok_or("not-found")?;
     agy_output(child, AGY_TIMEOUT)
 }
 
-/// Reads a child process's stdout up to 1 MiB within `timeout`, killing and reaping the child on timeout or error.
-fn agy_output(mut child: std::process::Child, timeout: Duration) -> Result<String, Fail> {
+/// What a child process prints to stdout, up to 1 MiB, if it ends well within `timeout`.
+fn agy_output(child: std::process::Child, timeout: Duration) -> Result<String, Fail> {
+    match agy_exit(child, timeout) {
+        Some((0, Some(text))) => Ok(text),
+        _ => Err("failed".into()),
+    }
+}
+
+/// A child process's exit code and what it prints to stderr, or to stdout when stderr is not piped (None past 1 MiB).
+/// None past `timeout` or on error, with the child killed and reaped.
+fn agy_exit(mut child: std::process::Child, timeout: Duration) -> Option<(i32, Option<String>)> {
     use std::io::Read;
     // Read while waiting, so a full pipe can't block the CLI.
-    let pipe = child.stdout.take().ok_or("failed")?;
-    // A child process can inherit stdout and keep the pipe open after agy exits.
+    let pipe: Box<dyn Read + Send> = match child.stderr.take() {
+        Some(stderr) => Box::new(stderr),
+        None => Box::new(child.stdout.take()?),
+    };
+    // A child process can inherit the pipe and keep it open after agy exits.
     let (send, recv) = std::sync::mpsc::channel();
     std::thread::spawn(move || {
         let mut text = String::new();
@@ -800,17 +814,17 @@ fn agy_output(mut child: std::process::Child, timeout: Duration) -> Result<Strin
     let deadline = Instant::now() + timeout;
     while Instant::now() < deadline {
         match child.try_wait() {
-            Ok(Some(status)) if status.success() => {
-                return recv.recv_timeout(deadline.saturating_duration_since(Instant::now())).ok().flatten().ok_or_else(|| Fail::new("failed"));
+            Ok(Some(status)) => {
+                let text = recv.recv_timeout(deadline.saturating_duration_since(Instant::now())).ok().flatten();
+                return Some((status.code()?, text));
             }
-            Ok(Some(_)) => return Err("failed".into()),
             Ok(None) => std::thread::sleep(Duration::from_millis(100)),
             Err(_) => break,
         }
     }
     let _ = child.kill();
     let _ = child.wait();
-    Err("failed".into())
+    None
 }
 
 /// Output of `agy -p /usage --output-format json` → limit windows.

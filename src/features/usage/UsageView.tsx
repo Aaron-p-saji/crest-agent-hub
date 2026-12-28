@@ -158,7 +158,7 @@ export function UsageView() {
         const tool = TOKEN_TOOL[p.id];
         const logs = tool && tok.report?.tools.find((x) => x.id === tool);
         const hasData = !!p.windows?.length || !!p.balances?.length;
-        const hint = isNative && !noWinApis && p.id === "gemini" && (p.error === "not-found" || p.error === "not-signed-in")
+        const hint = isNative && !noWinApis && p.id === "gemini" && p.error === "not-signed-in"
           ? "Antigravity unter Einstellungen → Verbindungen verbinden"
           : p.error === "not-found" ? notFoundHint[p.id] : undefined;
         const status = p.error ? (p.error === "rate-limited" && p.retryAt ? t("Gedrosselt, nächster Versuch {in}", { in: formatIn(p.retryAt - now) }) : t(hint ?? usageError[p.error] ?? p.error)) : undefined;

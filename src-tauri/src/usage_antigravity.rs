@@ -1,9 +1,12 @@
 //! Settings > Connections control for the installed Antigravity CLI (`agy`) on Windows.
 //! Shares the same CLI lookup as `run_agy`; Crest downloads nothing and leaves sign-in to Google.
-use super::{agy_command, agy_output, spawn_agy, UsageState};
+use super::{agy_command, agy_exit, agy_output, spawn_agy, UsageState};
 use std::path::{Path, PathBuf};
 use std::process::Stdio;
 use std::time::Duration;
+
+/// For `agy login --status`: the CLI gives up by itself after 15 s when it cannot reach Google.
+const STATUS_TIMEOUT: Duration = Duration::from_secs(20);
 
 fn run_exe(exe: &Path, args: &[&str], timeout: Duration) -> bool {
     let Ok(child) = agy_command(exe).args(args).stdout(Stdio::piped()).stderr(Stdio::null()).spawn() else {
@@ -16,18 +19,20 @@ fn run_exe(exe: &Path, args: &[&str], timeout: Duration) -> bool {
 /// Returns `(status, newly_signed_in)`: `newly_signed_in` is true only after a fresh sign-in succeeds,
 /// so pressing Connect while already signed in never drops the cached reading or bypasses a 429 pause.
 fn probe_exe(exe: &Path, status_child: std::process::Child, connect: bool) -> (&'static str, bool) {
-    if agy_output(status_child, Duration::from_secs(10)).is_ok() {
-        return ("connected", false);
-    }
-    // `agy login` exists since 1.5.28; an older CLI keeps working via `-p /usage` on Refresh.
-    if !run_exe(exe, &["login", "--help"], Duration::from_secs(10)) {
-        return ("legacy", false);
+    match agy_exit(status_child, STATUS_TIMEOUT) {
+        Some((0, _)) => return ("connected", false),
+        // A saved sign-in it could not check (offline): `agy login` and `/usage` would both open Google's sign-in.
+        Some((1, Some(text))) if text.contains("could not verify") => return ("failed", false),
+        Some((1, _)) => {}
+        // `agy login` exists since 1.5.28; an older CLI refuses `--status` with 2 and keeps working via `-p /usage`.
+        _ => return ("legacy", false),
     }
     if !connect {
         return ("ready", false);
     }
-    if run_exe(exe, &["login"], Duration::from_secs(180))
-        && run_exe(exe, &["login", "--status"], Duration::from_secs(10))
+    // 310 s: the CLI gives up by itself after waiting 300 for the browser.
+    if run_exe(exe, &["login"], Duration::from_secs(310))
+        && run_exe(exe, &["login", "--status"], STATUS_TIMEOUT)
     {
         ("connected", true)
     } else {
@@ -37,7 +42,7 @@ fn probe_exe(exe: &Path, status_child: std::process::Child, connect: bool) -> (&
 
 /// Checks the installed `agy` CLI (same lookup as `run_agy`) and returns `(status, newly_signed_in, exe)`.
 pub(super) fn probe_cli_exe(connect: bool) -> (&'static str, bool, Option<PathBuf>) {
-    let Some((exe, child)) = spawn_agy(&["login", "--status"]) else {
+    let Some((exe, child)) = spawn_agy(&["login", "--status"], Stdio::piped) else {
         return ("missing", false, None);
     };
     let (status, newly_signed_in) = probe_exe(&exe, child, connect);
@@ -87,11 +92,17 @@ fn clear_after_sign_in(state: &UsageState, newly_signed_in: bool) -> bool {
 
 fn status_from_error(error: Option<&str>) -> &'static str {
     match error {
-        None => "connected",
+        // A 429 comes from the running app: it is connected, only the next reading has to wait.
+        None | Some("rate-limited") => "connected",
         Some("not-found") => "missing",
         Some("not-signed-in") => "ready",
         Some(_) => "failed",
     }
+}
+
+/// Connect on a CLI that needs no new sign-in: the card reads again now, a 429 pause kept (`request_refresh`).
+fn reads_again(status: &str, newly_signed_in: bool) -> bool {
+    !newly_signed_in && matches!(status, "connected" | "legacy")
 }
 
 async fn refresh_gemini(app: &tauri::AppHandle, state: &UsageState) -> Result<&'static str, ()> {
@@ -120,7 +131,7 @@ pub async fn antigravity_connection(
     }
     let connect = matches!(action, Action::Connect);
     let (status, newly_signed_in) = tauri::async_runtime::spawn_blocking(move || probe_cli(connect)).await.map_err(|_| ())?;
-    if status == "legacy" && connect {
+    if reads_again(status, newly_signed_in) {
         return refresh_gemini(&app, &state).await;
     }
     if newly_signed_in {
@@ -146,7 +157,17 @@ mod tests {
         assert_eq!(status_from_error(None), "connected");
         assert_eq!(status_from_error(Some("not-found")), "missing");
         assert_eq!(status_from_error(Some("not-signed-in")), "ready");
+        assert_eq!(status_from_error(Some("rate-limited")), "connected");
         assert_eq!(status_from_error(Some("failed")), "failed");
+    }
+
+    #[test]
+    fn connect_on_a_signed_in_cli_reads_again() {
+        assert!(reads_again("connected", false));
+        assert!(reads_again("legacy", false));
+        assert!(!reads_again("connected", true));
+        assert!(!reads_again("ready", false));
+        assert!(!reads_again("failed", false));
     }
 
     #[test]
@@ -159,18 +180,23 @@ mod tests {
             let child = agy_command(&cmd)
                 .args(["login", "--status"])
                 .stdout(Stdio::piped())
-                .stderr(Stdio::null())
+                .stderr(Stdio::piped())
                 .spawn()
                 .unwrap();
             probe_exe(&cmd, child, false)
         };
-        // Installed CLI >= 1.5.28 that is not signed in: login --status fails, login --help succeeds -> "ready".
+        // Installed CLI >= 1.5.28 that is not signed in: login --status answers 1 -> "ready".
         assert_eq!(
-            run_probe("ready.cmd", "@echo off\r\nif \"%1 %2\"==\"login --help\" exit /b 0\r\nexit /b 1\r\n"),
+            run_probe("ready.cmd", "@echo off\r\n>&2 echo Error: not signed in; run 'agy login' to sign in\r\nexit /b 1\r\n"),
             ("ready", false)
         );
-        // Older CLI without `login`: both fail -> "legacy" so /usage still runs.
-        assert_eq!(run_probe("legacy.cmd", "@echo off\r\nexit /b 1\r\n"), ("legacy", false));
+        // Signed in, but Google out of reach: 1 as well, told apart by its message -> "failed", so nothing opens a sign-in.
+        assert_eq!(
+            run_probe("offline.cmd", "@echo off\r\n>&2 echo Error: could not verify saved credentials: no such host\r\nexit /b 1\r\n"),
+            ("failed", false)
+        );
+        // Older CLI without `login`: it refuses --status with 2, and answers --help with 0 all the same -> "legacy" so /usage still runs.
+        assert_eq!(run_probe("legacy.cmd", "@echo off\r\nif \"%2\"==\"--help\" exit /b 0\r\nexit /b 2\r\n"), ("legacy", false));
         // Signed-in CLI: login --status succeeds -> "connected".
         assert_eq!(run_probe("ok.cmd", "@echo off\r\nexit /b 0\r\n"), ("connected", false));
         let _ = std::fs::remove_dir_all(&dir);
