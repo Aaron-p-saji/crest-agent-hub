@@ -25,7 +25,8 @@ import {
   nextChange,
   nextColor,
   monthGrid,
-  monthsBetween,
+  monthRead,
+  monthStart,
   nextEvent,
   normalizeCalendar,
   normalizeLocalEvents,
@@ -102,9 +103,12 @@ test("agenda days follow local midnight across a DST change", () => {
   assert.deepEqual(days.map((d) => new Date(d.day).getDate()), [24, 25, 26]);
 });
 
-test("months between two days, across the end of a year either way", () => {
-  assert.equal(monthsBetween(new Date(2026, 11, 27).getTime(), new Date(2027, 1, 10).getTime()), 2);
-  assert.equal(monthsBetween(new Date(2027, 0, 3).getTime(), new Date(2026, 10, 30).getTime()), -2);
+test("the first day of a month and of its neighbours, across the end of a year either way", () => {
+  const first = (year: number, month: number) => new Date(year, month, 1).getTime();
+  assert.equal(monthStart(new Date(2026, 11, 31, 23, 59).getTime()), first(2026, 11));
+  assert.equal(monthStart(first(2026, 11), 1), first(2027, 0));
+  assert.equal(monthStart(new Date(2027, 0, 31).getTime(), 1), first(2027, 1));
+  assert.equal(monthStart(new Date(2027, 0, 3).getTime(), -1), first(2026, 11));
 });
 
 test("the days the connected calendars were read for: those calendar.rs reads, once each calendar has answered", () => {
@@ -118,6 +122,15 @@ test("the days the connected calendars were read for: those calendar.rs reads, o
   // The first fetch of all, and a calendar added since the last one.
   assert.equal(fetchedSpan([work], null), null);
   assert.equal(fetchedSpan([work, home], { sources: [work], fetchedAt }), null);
+  // No calendar connected: the empty list is fetched too, but there is nothing it was read for.
+  assert.equal(fetchedSpan([], { sources: [], fetchedAt }), null);
+});
+
+test("a month counts as read only when all its days were", () => {
+  const span: [number, number] = [new Date(2026, 9, 26).getTime(), new Date(2027, 3, 6).getTime()];
+  const read = (year: number, month: number) => monthRead(span, new Date(year, month, 1).getTime());
+  assert.deepEqual([read(2026, 9), read(2026, 10), read(2027, 2), read(2027, 3), read(2027, 4)], [false, true, true, false, false]);
+  assert.equal(monthRead([span[0], new Date(2027, 4, 1).getTime()], new Date(2027, 3, 1).getTime()), true);
 });
 
 test("next event skips all-day and started ones", () => {
@@ -258,13 +271,24 @@ test("mergeCalendarEvents combines and sorts remote and local events without mut
   assert.deepEqual(merged.map((e) => e.id), ["l1", "r1"]);
   assert.equal(remote.length, 1);
   assert.equal(local.length, 1);
+  // A feed without UIDs gives two events of the same start one id: both stay, with a local event beside them as without.
+  const twins = [{ ...remote[0], title: "One" }, { ...remote[0], title: "Two" }];
+  assert.deepEqual(mergeCalendarEvents(twins, local).map((e) => e.title), ["Local", "One", "Two"]);
+});
+
+test("stored events with a time Date cannot hold are left out", () => {
+  const event = { id: "local:1", title: "Backup", start: 0, end: 60_000 };
+  assert.equal(normalizeStoredLocalEvents([event]).length, 1);
+  for (const allDay of [false, true]) assert.deepEqual(normalizeStoredLocalEvents([{ ...event, allDay, start: -1e300 }, { ...event, allDay, end: 1e300 }]), []);
 });
 
 test("buildEventTimes handles overnight edits without growing by a day and preserves multi-day spans", () => {
   const day = new Date(2026, 11, 22, 0, 0, 0, 0).getTime();
   assert.equal(formatDateInput(day), "2026-12-22");
   assert.deepEqual(defaultTimeSlot(new Date(2026, 11, 22, 10, 15).getTime()), { start: "11:00", end: "12:00" });
-  assert.deepEqual(defaultTimeSlot(new Date(2026, 11, 22, 23, 15).getTime()), { start: "22:00", end: "23:00" });
+  assert.deepEqual(defaultTimeSlot(new Date(2026, 11, 22, 22, 10).getTime()), { start: "23:00", end: "00:00" });
+  assert.deepEqual(defaultTimeSlot(new Date(2026, 11, 22, 23, 15).getTime()), { start: "23:00", end: "00:00" });
+  assert.equal(buildEventTimes("2026-12-22", "23:00", "00:00", false)?.end, new Date(2026, 11, 23).getTime());
 
   const timed = buildEventTimes("2026-12-22", "14:00", "15:30", false);
   assert.ok(timed);

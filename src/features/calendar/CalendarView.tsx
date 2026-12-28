@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { ArrowClockwise, CalendarBlank, CaretLeft, CaretRight, Clock, MapPin, PencilSimple, Plus, SlidersHorizontal, TextAlignLeft, Trash, VideoCamera, WarningCircle } from "../../ui/iconset";
 import { content, spin } from "../../design/motion";
@@ -27,7 +27,9 @@ import {
   meetingLink,
   mergeCalendarEvents,
   monthGrid,
-  monthsBetween,
+  monthRead,
+  monthStart,
+  parseLocalDate,
   shiftEndTime,
   spanDaysBetween,
   startOfDay,
@@ -85,8 +87,10 @@ export function CalendarView() {
   const { data, error, loading } = calendar.use();
   const local = useLocalCalendarEvents();
   const draft = eventDraft.use();
-  // The day the list starts from, picked in the month; null is today (so it moves on at midnight).
-  const [picked, setPicked] = useState<number | null>(null);
+  // The day the list starts from, picked in the month; null is today (so it moves on at midnight). A date, so another time zone keeps it.
+  const [picked, setPicked] = useState<string | null>(null);
+  // The first day of the month in the grid, whose arrows go on from the picked day's.
+  const [month, setMonth] = useState<number | null>(null);
   // Past events fade, the footer age and "today" follow the clock while the view stays open.
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
@@ -94,15 +98,15 @@ export function CalendarView() {
     return () => window.clearInterval(id);
   }, []);
 
-  const from = picked ?? startOfDay(now);
-  const pick = (d: number) => setPicked(d === startOfDay(now) ? null : d);
+  const from = (picked ? parseLocalDate(picked) : null) ?? startOfDay(now);
+  const pick = (d: number) => setPicked(d === startOfDay(now) ? null : formatDateInput(d));
   const openCreate = () => {
     // Do nothing while a form is already open so typed input is never discarded.
     if (draft) return;
     const slot = defaultTimeSlot(now);
     eventDraft.set({
       mode: "create",
-      day: from,
+      day: formatDateInput(from),
       title: "",
       location: "",
       note: "",
@@ -122,7 +126,7 @@ export function CalendarView() {
       mode: "edit",
       eventId: e.id,
       original: { start: e.start, end: e.end, allDay: e.allDay, days },
-      day,
+      day: formatDateInput(day),
       title: e.title,
       location: e.location,
       note: e.description,
@@ -153,21 +157,23 @@ export function CalendarView() {
   );
 
   if (draft) {
+    const draftDay = parseLocalDate(draft.day) ?? from;
     const pickDraftDay = (d: number) => {
       pick(d);
-      eventDraft.set((cur) => (cur ? { ...cur, day: d } : cur));
+      eventDraft.set((cur) => (cur ? { ...cur, day: formatDateInput(d) } : cur));
     };
     return (
       <div className="flex h-full gap-4 px-4 pt-1 pb-2 @max-[500px]:gap-3 @max-[500px]:px-3">
         {actions}
-        <Month events={merged} colors={colors} now={now} picked={draft.day} onPick={pickDraftDay} />
+        <Month events={merged} colors={colors} now={now} picked={draftDay} onPick={pickDraftDay} />
         <EventForm
           draft={draft}
+          day={draftDay}
           onPickDay={pickDraftDay}
           hasRemoteOrBar={!isNotchWindow || sources.length > 0}
           onDone={() => {
             // The view may have opened again since the day was picked: the list goes to the event's.
-            pick(draft.day);
+            pick(draftDay);
             eventDraft.set(null);
           }}
         />
@@ -236,7 +242,7 @@ export function CalendarView() {
   // What the line at the bottom says before the data's age; in its tooltip too, since the line can be cut.
   const note =
     failText ||
-    (span && !(known(from) && known(addDays(from, DAYS - 1)))
+    (span && !(known(from) && known(addDays(from, DAYS - 1)) && (month === null || monthRead(span, month)))
       ? t("Crest liest verbundene Kalender nur vom {from} bis {to}", { from: dateOf(span[0]), to: dateOf(addDays(span[1], -1)) })
       : "");
 
@@ -248,18 +254,19 @@ export function CalendarView() {
     >
       {actions}
       <div className="flex min-h-0 flex-1 gap-5">
-        <Month events={merged} colors={colors} now={now} picked={from} onPick={pick} />
+        <Month events={merged} colors={colors} now={now} picked={from} onPick={pick} onMonth={setMonth} />
         <div className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1 [scrollbar-width:none]" style={{ maskImage: "linear-gradient(180deg, #000 calc(100% - 20px), transparent)" }}>
           {days.map((d) => (
             <section key={d.day} className="pb-2">
               <h3 className="py-1 text-caption font-medium tracking-wide text-label-3 uppercase">{label(d.day)}</h3>
               {d.events.length === 0 && known(d.day) && <div className="py-1 text-footnote text-label-4">{t("Keine Termine")}</div>}
-              {d.events.map((e) => {
+              {d.events.map((e, i) => {
                 const past = e.end <= now && !(e.end === e.start && e.start > now);
                 const link = past ? null : meetingLink(e);
                 const isLocal = e.calendar === LOCAL_CALENDAR_ID;
                 return (
-                  <div key={`${d.day}:${e.id}`} className="group flex items-center gap-2.5 py-[3px]" title={names.get(e.calendar)}>
+                  // Two events of a feed without UIDs can share an id.
+                  <div key={`${d.day}:${e.id}:${i}`} className="group flex items-center gap-2.5 py-[3px]" title={names.get(e.calendar)}>
                     <span className={`h-4 w-[3px] shrink-0 rounded-full ${past ? "opacity-45" : ""}`} style={{ background: e.color || colors.get(e.calendar) || "var(--color-link)" }} />
                     <span className="tabular min-w-[104px] shrink-0 whitespace-nowrap text-footnote text-label-3">{eventTime(e)}</span>
                     <span dir="auto" className={`min-w-0 flex-1 truncate text-footnote ${past ? "text-label-2" : "text-label"}`}>
@@ -297,6 +304,7 @@ export function CalendarView() {
 
 function EventForm(p: {
   draft: EventDraft;
+  day: number;
   onPickDay: (d: number) => void;
   hasRemoteOrBar: boolean;
   onDone: () => void;
@@ -321,18 +329,19 @@ function EventForm(p: {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented) return;
-      e.preventDefault();
       e.stopPropagation();
+      // The one that cancels an IME conversion (keyCode 229 in Safari) leaves the form open; read in the code, not tried on a Mac.
+      if (e.isComposing || e.keyCode === 229) return;
+      e.preventDefault();
       p.onDone();
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
   }, [p.onDone]);
 
-  const dateStr = formatDateInput(draft.day);
-  const times = buildEventTimes(dateStr, draft.startTime, draft.endTime, draft.allDay, draft.original);
+  const times = buildEventTimes(draft.day, draft.startTime, draft.endTime, draft.allDay, draft.original);
   const valid = draft.title.trim().length > 0 && times !== null;
-  const dateChip = new Date(draft.day).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
+  const dateChip = new Date(p.day).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
   const eventColor = draft.color || LOCAL_CALENDAR_COLOR;
 
   const onStartChange = (next: string) => {
@@ -394,7 +403,7 @@ function EventForm(p: {
           <button
             type="button"
             aria-label={t("Zurück")}
-            onClick={() => p.onPickDay(addDays(draft.day, -1))}
+            onClick={() => p.onPickDay(addDays(p.day, -1))}
             className="pressable flex size-5 items-center justify-center rounded-full text-label-3 hover:bg-fill-2 hover:text-label"
           >
             <CaretLeft size={10} weight="bold" className="rtl:-scale-x-100" />
@@ -406,7 +415,7 @@ function EventForm(p: {
           <button
             type="button"
             aria-label={t("Weiter")}
-            onClick={() => p.onPickDay(addDays(draft.day, 1))}
+            onClick={() => p.onPickDay(addDays(p.day, 1))}
             className="pressable flex size-5 items-center justify-center rounded-full text-label-3 hover:bg-fill-2 hover:text-label"
           >
             <CaretRight size={10} weight="bold" className="rtl:-scale-x-100" />
@@ -523,7 +532,8 @@ function EventForm(p: {
             <button
               type="button"
               disabled={saving}
-              onClick={onRemove}
+              // The second press of a double-click confirms nothing.
+              onClick={(e) => e.detail < 2 && onRemove()}
               aria-label={confirmDelete ? undefined : t("Entfernen")}
               title={t("Entfernen")}
               className={`pressable flex items-center gap-1 rounded-full px-2 py-1 text-caption font-medium text-red disabled:opacity-40 ${
@@ -553,25 +563,26 @@ function EventForm(p: {
  *   26 27 28 29 30 31  1
  *    2  3  4 ...           a dot per calendar with events that day
  */
-function Month(p: { events: CalendarEvent[]; colors: Map<string, string>; now: number; picked: number; onPick: (day: number) => void }) {
+function Month(p: {
+  events: CalendarEvent[];
+  colors: Map<string, string>;
+  now: number;
+  picked: number;
+  onPick: (day: number) => void;
+  /** Told the first day of the month shown, as the grid opens and at each change. */
+  onMonth?: (first: number) => void;
+}) {
   const today = startOfDay(p.now);
-  const [shift, setShift] = useState(() => monthsBetween(today, p.picked));
-  const prevPicked = useRef(p.picked);
+  const [first, setFirst] = useState(() => monthStart(p.picked));
 
   // Follow the picked day when it moves into another month (e.g. via the form's day arrows),
   // without pulling the grid back while the user browses months with the arrows below.
-  useEffect(() => {
-    if (p.picked === prevPicked.current) return;
-    prevPicked.current = p.picked;
-    setShift(monthsBetween(today, p.picked));
-  }, [p.picked, today]);
+  useEffect(() => setFirst(monthStart(p.picked)), [p.picked]);
+  useEffect(() => p.onMonth?.(first), [first]);
 
-  const anchor = new Date(today);
-  anchor.setDate(1);
-  anchor.setMonth(anchor.getMonth() + shift);
-  const title = anchor.toLocaleDateString(locale(), { month: "long", year: "numeric" });
-  const cells = monthGrid(p.events, anchor.getTime(), firstWeekday(locale()));
-  const step = (by: number) => setShift((s) => s + by);
+  const title = new Date(first).toLocaleDateString(locale(), { month: "long", year: "numeric" });
+  const cells = monthGrid(p.events, first, firstWeekday(locale()));
+  const step = (by: number) => setFirst((f) => monthStart(f, by));
   const arrow = "pressable rounded-full p-1 text-label-3 hover:text-label-2";
   return (
     <div className="flex w-[212px] shrink-0 flex-col">
@@ -583,7 +594,7 @@ function Month(p: { events: CalendarEvent[]; colors: Map<string, string>; now: n
           className="pressable text-footnote font-semibold text-label"
           title={t("Heute")}
           onClick={() => {
-            setShift(0);
+            setFirst(monthStart(today));
             p.onPick(today);
           }}
         >

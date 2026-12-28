@@ -41,7 +41,8 @@ export interface EventDraft {
   mode: "create" | "edit";
   eventId?: string;
   original?: { start: number; end: number; allDay: boolean; days?: number } | null;
-  day: number;
+  /** The civil date (`YYYY-MM-DD`): a draft kept while the PC's time zone changes stays on its day. */
+  day: string;
   title: string;
   location: string;
   note: string;

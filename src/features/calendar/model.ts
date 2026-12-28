@@ -102,20 +102,25 @@ export function addDays(day: number, n: number): number {
   return d.getTime();
 }
 
-/** Months from the month of `from` to the month of `to`. */
-export function monthsBetween(from: number, to: number): number {
-  const a = new Date(from), b = new Date(to);
-  return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+/** The first day of the month `by` months from that of `t`. */
+export function monthStart(t: number, by = 0): number {
+  const d = new Date(t);
+  return new Date(d.getFullYear(), d.getMonth() + by, 1).getTime();
 }
 
 /** The days calendar.rs reads before and after the day of a fetch. */
 const DAYS_BACK = 62, DAYS_AHEAD = 100;
 
-/** The days the connected calendars were read for, up to the midnight after the last one; null until every calendar has answered once. */
+/** The days the connected calendars were read for, up to the midnight after the last one; null until each has answered once, and without any. */
 export function fetchedSpan(sources: { id: string }[], data: { sources: { id: string }[]; fetchedAt: number } | null): [number, number] | null {
-  if (!data || !sources.every((s) => data.sources.some((x) => x.id === s.id))) return null;
+  if (!data || !sources.length || !sources.every((s) => data.sources.some((x) => x.id === s.id))) return null;
   const day = startOfDay(data.fetchedAt);
   return [addDays(day, -DAYS_BACK), addDays(day, DAYS_AHEAD)];
+}
+
+/** Whether the connected calendars were read for each day of the month that starts at `first`. */
+export function monthRead(span: [number, number], first: number): boolean {
+  return first >= span[0] && monthStart(first, 1) <= span[1];
 }
 
 /**
@@ -338,6 +343,9 @@ export function materializeLocalEvents(saved: readonly StoredLocalEvent[]): Loca
   return saved.map(materializeLocalEvent).sort((a, b) => a.start - b.start || a.end - b.end);
 }
 
+/** A saved time, NaN when it is none Date can hold. */
+const time = (v: unknown) => (typeof v === "number" && Math.abs(v) <= 8.64e15 ? v : NaN);
+
 /** Validates persisted local calendar events, upgrading legacy all-day timestamps to civil date + day count. */
 export function normalizeStoredLocalEvents(saved: unknown): StoredLocalEvent[] {
   if (!Array.isArray(saved)) return [];
@@ -360,16 +368,14 @@ export function normalizeStoredLocalEvents(saved: unknown): StoredLocalEvent[] {
         seen.add(id);
         out.push({ id, allDay: true, date: rawDate, days, title, location, description, color });
       } else {
-        const start = typeof x.start === "number" && Number.isFinite(x.start) ? x.start : NaN;
-        const end = typeof x.end === "number" && Number.isFinite(x.end) ? x.end : NaN;
+        const start = time(x.start), end = time(x.end);
         if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) continue;
         const days = Math.max(1, Math.min(MAX_ALL_DAY_SPAN, spanDaysBetween(start, end)));
         seen.add(id);
         out.push({ id, allDay: true, date: formatDateInput(start), days, title, location, description, color });
       }
     } else {
-      const start = typeof x.start === "number" && Number.isFinite(x.start) ? x.start : NaN;
-      const end = typeof x.end === "number" && Number.isFinite(x.end) ? x.end : NaN;
+      const start = time(x.start), end = time(x.end);
       if (!Number.isFinite(start) || !Number.isFinite(end) || end < start) continue;
       seen.add(id);
       out.push({ id, allDay: false, start, end, title, location, description, color });
@@ -384,18 +390,9 @@ export function normalizeLocalEvents(saved: unknown): LocalEventItem[] {
   return materializeLocalEvents(normalizeStoredLocalEvents(saved));
 }
 
-/** Merges remote and local events, deduplicating by id and sorting chronologically. */
+/** Remote and local events together, by start. Two remote ones may share an id (a feed can leave out its UIDs), so none is dropped by it. */
 export function mergeCalendarEvents<T extends CalendarEventLike>(remote: readonly T[], local: readonly T[]): T[] {
-  if (!local.length) return [...remote];
-  if (!remote.length) return [...local].sort((a, b) => a.start - b.start || a.end - b.end);
-  const seen = new Set<string>();
-  const out: T[] = [];
-  for (const e of [...remote, ...local]) {
-    if (seen.has(e.id)) continue;
-    seen.add(e.id);
-    out.push(e);
-  }
-  return out.sort((a, b) => a.start - b.start || a.end - b.end);
+  return local.length ? [...remote, ...local].sort((a, b) => a.start - b.start || a.end - b.end) : [...remote];
 }
 
 /** Local `YYYY-MM-DD` string for a timestamp. */
@@ -405,12 +402,11 @@ export function formatDateInput(ms: number): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
 
-/** Next whole-hour 1-hour slot on the same day, clamped to 22:00 - 23:00 late at night. */
+/** The next whole hour on the same day, for one hour; from 23:00 on the hour that has begun, up to midnight. */
 export function defaultTimeSlot(now: number): { start: string; end: string } {
-  const d = new Date(now);
-  const next = Math.min(22, d.getHours() + 1);
+  const next = Math.min(23, new Date(now).getHours() + 1);
   const pad = (n: number) => String(n).padStart(2, "0");
-  return { start: `${pad(next)}:00`, end: `${pad(next + 1)}:00` };
+  return { start: `${pad(next)}:00`, end: `${pad((next + 1) % 24)}:00` };
 }
 
 /** Number of local calendar days between the midnights of `start` and `end`, DST-safe. */
