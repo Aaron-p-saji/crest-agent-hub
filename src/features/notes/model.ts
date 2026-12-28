@@ -3,7 +3,10 @@
 import { noteLine } from "./line.ts";
 
 export const TITLE_LIMIT = 160;
-/** Shared character budget across all notes so they never crowd out other Crest tools in localStorage. */
+/**
+ * Shared character budget across all notes so they never crowd out other Crest tools in localStorage. It is for what is typed: the
+ * fields stop there (remainingBodyLimit), and text that is already saved is never cut to it.
+ */
 export const TOTAL_LIMIT = 1_000_000;
 export const MAX_NOTES = 200;
 
@@ -26,11 +29,6 @@ const num = (v: unknown): number | null => (typeof v === "number" && Number.isFi
 /** Single-line title without line breaks, clamped to TITLE_LIMIT. */
 export function cleanTitle(raw: string): string {
   return raw.replace(/[\r\n]+/g, " ").slice(0, TITLE_LIMIT);
-}
-
-/** Body text clamped to `limit`. */
-export function cleanBody(raw: string, limit = TOTAL_LIMIT): string {
-  return raw.slice(0, Math.max(0, limit));
 }
 
 /** Remaining characters available for `id`'s body within TOTAL_LIMIT across all notes. */
@@ -62,11 +60,10 @@ export function activeNote(state: NotesState): NoteItem | null {
   return sortNotes(state.notes)[0] ?? null;
 }
 
-function sanitizeNote(raw: unknown, i: number, now: number, budget: number): NoteItem | null {
+function sanitizeNote(raw: unknown, i: number, now: number): NoteItem | null {
   if (!isObj(raw)) return null;
   const title = typeof raw.title === "string" ? cleanTitle(raw.title) : "";
-  const bodyRoom = Math.max(0, budget - title.length);
-  const body = typeof raw.body === "string" ? cleanBody(raw.body, bodyRoom) : "";
+  const body = typeof raw.body === "string" ? raw.body : "";
   const id = typeof raw.id === "string" && raw.id.trim() ? raw.id : `n${now}-${i}`;
   const createdAt = num(raw.createdAt) ?? now - i;
   const updatedAt = num(raw.updatedAt) ?? createdAt;
@@ -75,29 +72,30 @@ function sanitizeNote(raw: unknown, i: number, now: number, budget: number): Not
 
 /**
  * Turns whatever is saved into a valid NotesState. `saved` is `notch:notes` (null on first start after upgrade);
- * `legacy` is the old single note string (`notch:note`), migrated once when it has text.
+ * `legacy` is the old single note string (`notch:note`), one more note when it has text the list does not have yet.
  */
 export function migrateNotes(saved: unknown, legacy: unknown, now: number): NotesState {
+  const seen = new Set<string>();
+  const notes: NoteItem[] = [];
+  let active: string | null = null;
   if (isObj(saved) && Array.isArray(saved.notes)) {
-    const seen = new Set<string>();
-    const notes: NoteItem[] = [];
-    let remaining = TOTAL_LIMIT;
-    for (let i = 0; i < saved.notes.length && notes.length < MAX_NOTES; i++) {
-      const item = sanitizeNote(saved.notes[i], i, now, remaining);
+    for (let i = 0; i < saved.notes.length; i++) {
+      const item = sanitizeNote(saved.notes[i], i, now);
       if (!item || seen.has(item.id)) continue;
       seen.add(item.id);
-      remaining = Math.max(0, remaining - item.title.length - item.body.length);
       notes.push(item);
     }
     const ordered = sortNotes(notes);
-    const active = typeof saved.active === "string" && seen.has(saved.active) ? saved.active : (ordered[0]?.id ?? null);
-    return { notes, active };
+    active = typeof saved.active === "string" && seen.has(saved.active) ? saved.active : (ordered[0]?.id ?? null);
   }
-  if (typeof legacy === "string" && legacy.trim().length > 0) {
-    const item: NoteItem = { id: "legacy", title: "", body: cleanBody(legacy), createdAt: now, updatedAt: now };
-    return { notes: [item], active: item.id };
+  if (typeof legacy === "string" && legacy.trim().length > 0 && !notes.some((n) => n.body === legacy)) {
+    // An id of its own: of two notes with the same one, the second is dropped above.
+    let id = "legacy";
+    for (let i = 2; seen.has(id); i++) id = `legacy-${i}`;
+    notes.unshift({ id, title: "", body: legacy, createdAt: now, updatedAt: now });
+    active ??= id;
   }
-  return { notes: [], active: null };
+  return { notes, active };
 }
 
 /**
@@ -120,17 +118,14 @@ export function upsertNote(state: NotesState, id: string, patch: { title?: strin
   if (idx === -1) {
     if (state.notes.length >= MAX_NOTES) return state;
     const title = patch.title !== undefined ? cleanTitle(patch.title) : "";
-    const room = Math.max(0, remainingBodyLimit(state, null) - title.length);
-    const body = patch.body !== undefined ? cleanBody(patch.body, room) : "";
+    const body = patch.body ?? "";
     if (!title && !body) return state;
     const item: NoteItem = { id, title, body, createdAt: now, updatedAt: now };
     return { notes: [item, ...state.notes], active: id };
   }
   const prev = state.notes[idx];
   const title = patch.title !== undefined ? cleanTitle(patch.title) : prev.title;
-  const baseUsed = state.notes.reduce((sum, n) => sum + (n.id === id ? 0 : n.title.length + n.body.length), 0);
-  const bodyRoom = Math.max(0, TOTAL_LIMIT - baseUsed - title.length);
-  const body = patch.body !== undefined ? cleanBody(patch.body, bodyRoom) : cleanBody(prev.body, bodyRoom);
+  const body = patch.body ?? prev.body;
   if (title === prev.title && body === prev.body) return state;
   const next: NoteItem = { id: prev.id, title, body, createdAt: prev.createdAt, updatedAt: now };
   const notes = state.notes.slice();
@@ -167,7 +162,7 @@ export function noteBarLine(state: unknown): string {
 export type StorageLike = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 /**
- * Migrates the legacy single-note key (`notch:note`) into `notch:notes` once and removes `notch:note`
+ * Migrates the legacy single-note key (`notch:note`) into `notch:notes`, beside the notes already there, and removes `notch:note`
  * once the new key is safely stored, so deleting the note removes it from storage and future backups.
  */
 export function migrateLegacyStorage(storage: StorageLike, now: number): void {
@@ -175,24 +170,28 @@ export function migrateLegacyStorage(storage: StorageLike, now: number): void {
   const legacyKey = "notch:note";
   const rawLegacy = storage.getItem(legacyKey);
   if (rawLegacy === null) return;
-  if (storage.getItem(key) !== null) {
-    storage.removeItem(legacyKey);
-    return;
-  }
-  let parsedLegacy: unknown = null;
+  let migrated: NotesState;
   try {
-    parsedLegacy = JSON.parse(rawLegacy);
+    migrated = migrateNotes(JSON.parse(storage.getItem(key) ?? "null"), JSON.parse(rawLegacy), now);
   } catch {
-    // Broken legacy entry: leave alone so nothing is silently dropped.
+    // Broken entry: leave both alone so nothing is silently dropped.
     return;
   }
-  const migrated = migrateNotes(null, parsedLegacy, now);
   if (migrated.notes.length > 0) {
+    const raw = JSON.stringify(migrated);
     try {
-      storage.setItem(key, JSON.stringify(migrated));
+      storage.setItem(key, raw);
     } catch {
-      // Storage full: keep the legacy key intact until there is room.
-      return;
+      // Storage full: the legacy entry makes room, and is put back if that is not enough. It stays where not even one more character
+      // fits: a storage past its limit, as two windows writing at once can leave it, would refuse to take it back.
+      try {
+        storage.setItem(legacyKey, `${rawLegacy} `);
+        storage.removeItem(legacyKey);
+        storage.setItem(key, raw);
+      } catch {
+        storage.setItem(legacyKey, rawLegacy);
+        return;
+      }
     }
   }
   storage.removeItem(legacyKey);

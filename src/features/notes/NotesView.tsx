@@ -10,6 +10,7 @@ import { useToolText } from "../window/panel";
 import { listEdit } from "./list";
 import { lineStart, toHtml, toText, unmarked } from "./listHtml";
 import {
+  MAX_NOTES,
   TITLE_LIMIT,
   activeNote,
   isEmptyNote,
@@ -69,6 +70,8 @@ export function NotesView() {
   const handleRemove = (id: string) => {
     const removingLast = state.notes.length === 1 && state.notes[0].id === id;
     noteActions.remove(id);
+    // An x pressed by keyboard goes with its row, and the caret goes back to the open note; a click left it where it was.
+    if (id !== current?.id && document.activeElement !== titleRef.current) bodyRef.current?.focus();
     if (removingLast) {
       setConfirmDelete(false);
       setDraftId(crypto.randomUUID());
@@ -95,7 +98,7 @@ export function NotesView() {
   return (
     <div className="flex h-full gap-3 px-4 pt-1 pb-1">
       <HeaderActions>
-        <HeaderButton label={t("Neue Notiz")} onClick={handleCreate}>
+        <HeaderButton label={t("Neue Notiz")} onClick={handleCreate} disabled={state.notes.length >= MAX_NOTES}>
           <Plus size={14} weight="bold" />
         </HeaderButton>
       </HeaderActions>
@@ -103,7 +106,11 @@ export function NotesView() {
       <NoteSidebar
         items={ordered}
         activeId={current?.id ?? null}
-        onSelect={noteActions.select}
+        onSelect={(id) => {
+          noteActions.select(id);
+          // Another note's field takes the caret as it mounts; the open one's is already there.
+          bodyRef.current?.focus();
+        }}
         onCreate={handleCreate}
         onRemove={handleRemove}
       />
@@ -134,6 +141,9 @@ export function NotesView() {
             {current && (
               <button
                 type="button"
+                // Neither Tab from the title nor a click brings the keyboard here: the next space typed would delete the note.
+                tabIndex={-1}
+                onMouseDown={(e) => e.preventDefault()}
                 aria-label={confirmDelete ? t("Löschen?") : t("Notiz löschen")}
                 title={confirmDelete ? t("Löschen?") : t("Notiz löschen")}
                 onClick={handleDeleteCurrent}
@@ -208,7 +218,8 @@ function NoteSidebar({
       <button
         type="button"
         onClick={onCreate}
-        className="pressable flex h-7 shrink-0 items-center gap-1.5 rounded-[8px] px-2 text-footnote text-label-3 outline-none hover:text-label-2 focus-visible:ring-1 focus-visible:ring-label-3/50"
+        disabled={items.length >= MAX_NOTES}
+        className="pressable flex h-7 shrink-0 items-center gap-1.5 rounded-[8px] px-2 text-footnote text-label-3 outline-none hover:text-label-2 focus-visible:ring-1 focus-visible:ring-label-3/50 disabled:opacity-30"
       >
         <Plus size={12} weight="bold" /> {t("Neue Notiz")}
       </button>
@@ -250,6 +261,8 @@ function NoteRow({ item, active, onSelect, onRemove }: { item: NoteItem; active:
       </button>
       <button
         type="button"
+        // As on the open note's: a click leaves the caret in the note.
+        onMouseDown={(e) => e.preventDefault()}
         aria-label={confirm ? t("Löschen?") : t("Notiz löschen")}
         onClick={(e) => {
           e.stopPropagation();
@@ -348,6 +361,8 @@ function PlainNote({
           const edit = listEdit(field.value, field.selectionStart, field.selectionEnd, e.key, e.shiftKey);
           if (!edit) return;
           e.preventDefault();
+          // Past the limit the field would cut the end of what goes back in, so the text stays as it is.
+          if (edit.insert && field.value.length - (edit.to - edit.from) + edit.insert.length > limit) return;
           field.setSelectionRange(edit.from, edit.to);
           // Through the field's own editing, which keeps Ctrl+Z and fires onChange. Setting the value would empty the undo history.
           if (!document.execCommand(edit.insert ? "insertText" : "delete", false, edit.insert)) {

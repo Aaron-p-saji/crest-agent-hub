@@ -26,7 +26,7 @@ import type { Body, WidgetContext } from "./Widget";
 
 /**
  * What the stopwatch, the next to-do, the note preview and Keep awake read: the stopwatch and the time it is read at, the open
- * project's next task and the note's first line from their saved stores, and Keep awake as the notch holds it (barStores feedStores).
+ * project's next task and the open note's title or first line from their saved stores, and Keep awake as the notch holds it (barStores feedStores).
  */
 export type Own = { stopwatch: Stopwatch; now: number; todo: TodoLine | null; note: string; awake: Awake };
 
@@ -149,7 +149,7 @@ const NOTE_ICON = 15, NOTE_GAP = 6;
 /** Always this room, as the song title keeps titleMax: typing in the Notes panel never moves the widgets beside it. */
 const NOTE_WIDTH = NOTE_ICON + NOTE_GAP + ROW.titleMax;
 
-/** The note's first line behind its pencil, in the Notes yellow; a short line sits centred in the room. */
+/** The open note's title or first line behind its pencil, in the Notes yellow; a short one sits centred in the room. */
 function NoteFace({ text }: { text: string }) {
   return (
     <span className="flex min-w-0 items-center" style={{ gap: NOTE_GAP, maxWidth: NOTE_WIDTH }}>
@@ -194,7 +194,7 @@ function awakePart(ctx: WidgetContext): Body | null {
   };
 }
 
-/** The stopwatch, the next to-do, the note's first line or Keep awake as the bar draws it; null while it has nothing to show. */
+/** The stopwatch, the next to-do, the open note's title or first line or Keep awake as the bar draws it; null while it has nothing to show. */
 export function productivityPart(id: "stopwatch" | "todo" | "note" | "keepawake", ctx: WidgetContext): Body | null {
   const { own, sample } = ctx;
   if (id === "keepawake") return awakePart(ctx);

@@ -20,14 +20,11 @@ import {
   type StorageLike,
 } from "./model.ts";
 
-function memoryStorage(init: Record<string, string>, failSet = false): StorageLike & { dump(): Record<string, string> } {
+function memoryStorage(init: Record<string, string>): StorageLike & { dump(): Record<string, string> } {
   const map = new Map<string, string>(Object.entries(init));
   return {
     getItem: (k) => map.get(k) ?? null,
-    setItem: (k, v) => {
-      if (failSet) throw new Error("quota");
-      map.set(k, v);
-    },
+    setItem: (k, v) => void map.set(k, v),
     removeItem: (k) => void map.delete(k),
     dump: () => Object.fromEntries(map),
   };
@@ -52,21 +49,6 @@ test("migrateLegacyStorage moves notch:note into notch:notes and removes notch:n
   const saved = JSON.parse(dump["notch:notes"]) as NotesState;
   assert.equal(saved.notes.length, 1);
   assert.equal(saved.notes[0].body, "Old single note");
-});
-
-test("migrateLegacyStorage cleans up leftover notch:note when notch:notes already exists", () => {
-  const storage = memoryStorage({
-    "notch:notes": JSON.stringify({ notes: [], active: null }),
-    "notch:note": JSON.stringify("Deleted legacy note"),
-  });
-  migrateLegacyStorage(storage, 500);
-  assert.equal("notch:note" in storage.dump(), false);
-});
-
-test("migrateLegacyStorage keeps notch:note if writing notch:notes fails", () => {
-  const storage = memoryStorage({ "notch:note": JSON.stringify("Important") }, true);
-  migrateLegacyStorage(storage, 500);
-  assert.equal(storage.dump()["notch:note"], JSON.stringify("Important"));
 });
 
 test("createNote reuses an empty active note and respects MAX_NOTES", () => {
@@ -100,7 +82,7 @@ test("createNote reuses an empty active note and respects MAX_NOTES", () => {
   assert.equal(createNote(full, "extra", 999).notes.length, MAX_NOTES);
 });
 
-test("upsertNote creates from empty draft, updates, and enforces TOTAL_LIMIT across notes", () => {
+test("upsertNote creates from empty draft and updates, and TOTAL_LIMIT is shared across notes", () => {
   let state: NotesState = { notes: [], active: null };
   state = upsertNote(state, "draft-1", { body: "Hello" }, 10);
   assert.equal(state.notes.length, 1);
@@ -120,8 +102,21 @@ test("upsertNote creates from empty draft, updates, and enforces TOTAL_LIMIT acr
     ],
   };
   assert.equal(remainingBodyLimit(big, "b"), 10);
-  const clamped = upsertNote(big, "b", { body: "1234567890abcdef" }, 3);
-  assert.equal(clamped.notes[1].body, "1234567890");
+  // The field keeps to it as it counts, without the markers of the lists it draws; what it gives is kept whole.
+  assert.equal(upsertNote(big, "b", { body: "- 1234567890" }, 3).notes[1].body, "- 1234567890");
+});
+
+test("a title typed at the shared limit cuts no text, now or at the next start", () => {
+  const full: NotesState = {
+    active: "a",
+    notes: [
+      { id: "a", title: "", body: "xyz", createdAt: 1, updatedAt: 1 },
+      { id: "b", title: "", body: "x".repeat(TOTAL_LIMIT - 3), createdAt: 1, updatedAt: 1 },
+    ],
+  };
+  const titled = upsertNote(full, "a", { title: "abc" }, 2);
+  assert.equal(titled.notes[0].title, "abc");
+  for (const state of [titled, migrateNotes(titled, null, 3)]) assert.deepEqual(state.notes.map((n) => n.body.length), [3, TOTAL_LIMIT - 3]);
 });
 
 test("removeNote selects neighbor in display order and clears active on last note", () => {

@@ -9,9 +9,11 @@ try {
   // No storage available (e.g. restricted context): store runs in memory.
 }
 
+const none: NotesState = { notes: [], active: null };
 /** All notes and the active id, saved as they are typed. Shared across windows by the Notes tool and the bar's Note preview. */
-export const notes = createStore<NotesState>({ notes: [], active: null }, { persist: "notes" });
-notes.set((s) => migrateNotes(s, null, Date.now()));
+export const notes = createStore<NotesState>(none, { persist: "notes" });
+// Nothing saved, nothing written: an empty list could replace the one another window is saving at this moment.
+notes.set((s) => (s === none ? s : migrateNotes(s, null, Date.now())));
 
 export const noteActions = {
   /** Creates a new note (or focuses the current empty note) and returns its id. */

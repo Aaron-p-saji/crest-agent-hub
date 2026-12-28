@@ -19,7 +19,7 @@ export const SAMPLE_TIMER = { remaining: 18 * 60 + 44, duration: 25 * 60, mode: 
 export const SAMPLE_STOPWATCH = { elapsed: 12 * 60_000 + 34_000, running: true, laps: 2 };
 /** The next to-do of the sample's project, two of five done. Built at call time, so its text follows the language. */
 export const sampleTodo = () => ({ id: "sample", text: t("Einkaufen gehen"), done: 2, total: 5 });
-/** The note's first line. */
+/** The open note's title or first line. */
 export const sampleNote = () => t("Ideen fürs Wochenende");
 /** Keep awake on for two hours, 1:05 of them left. */
 export const SAMPLE_AWAKE = { minutes: 120, endsAt: SAMPLE_AT + 65 * 60_000 };
