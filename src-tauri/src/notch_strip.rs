@@ -5,11 +5,11 @@
 //!
 //! For the notch, the page says which monitors keep one and how far the closed surface reaches in from the edge, in its CSS px
 //! (src/notch/room.ts); here that becomes physical px at each monitor's DPI with the panel scale and Text size (`wants`). Outer
-//! padding adds 0 to 24 px (scaled by each monitor's DPI only) on all four edges that do not already have a bar or notch strip.
+//! padding keeps 0 to 24 px (scaled by each monitor's DPI only) on all four edges, on the notch's the deeper of the two.
 //! Windows puts each strip past the appbars already on that edge (Windows' taskbar), and it ends where the notch or padding ends
 //! (reserve.rs `edge_band`); where those already reach as far, no strip is kept, never an empty one. Where one of Crest's bars
 //! stands on an edge of a monitor, the notch keeps no strip there. The padding stays under a bar that only floats, and leaves the
-//! edge to one that reserves it or hides automatically (reserve.rs `keeps_edge`): two appbars on one edge stack in the order they
+//! edge to one that reserves it or has Auto-hide on (reserve.rs `keeps_edge`): two appbars on one edge stack in the order they
 //! registered and answer each other, and a hidden bar gives windows the whole edge.
 //! The page and non-reserving bars read monitors with these strips given back (`with_own`), so neither shifts inward.
 //!
@@ -290,9 +290,9 @@ pub(crate) fn yield_keys(own: &[(String, RECT)], bar_strips: &[RECT]) -> Vec<Str
 
 /// The strips wanted across `present`: top and bottom before left and right so horizontal strips register ahead of side strips.
 /// An edge with one of Crest's bars (`bar_edge` on `bar_monitors`) gets no notch strip, and no padding either while the bars keep
-/// it (`bar_keeps`); an edge with a notch strip keeps only that strip (`zoom` includes panel scale and Text size); remaining edges
-/// use `padding` scaled by each monitor's DPI only. No strip is kept where existing appbars (work area with `own` strips given
-/// back) already reach as far.
+/// it (`bar_keeps`). The other edges use `padding`, scaled by each monitor's DPI only, and the notch's edge one strip as deep as the
+/// deeper of the two (the notch's reach with `zoom`: panel scale and Text size). No strip is kept where existing appbars (work area
+/// with `own` strips given back) already reach as far.
 pub(crate) fn wants(
     wish: &[(String, f64)],
     present: &[Screen],
@@ -319,13 +319,7 @@ pub(crate) fn wants(
             } else {
                 0
             };
-            let band = if notch_band > 0 {
-                notch_band
-            } else if padding > 0.0 {
-                reserve::band_px(padding, s.dpi)
-            } else {
-                0
-            };
+            let band = notch_band.max(if padding > 0.0 { reserve::band_px(padding, s.dpi) } else { 0 });
             let taken = match edge {
                 Edge::Left => work.left - s.monitor.left,
                 Edge::Top => work.top - s.monitor.top,
@@ -527,6 +521,14 @@ mod tests {
         // On the notch's edge: no notch strip beside the bar, as without padding, but the padding.
         let wanted = wants(&wish, &screens, 1.0, true, 12.0, Edge::Top, false, &[PRIMARY], &[]);
         assert_eq!(edges_and_bands(&wanted)[0], (r"\\.\DISPLAY1:top", Edge::Top, 24));
+    }
+
+    #[test]
+    fn a_notch_that_reaches_less_far_than_the_padding_does_not_shrink_it() {
+        let screens = [screen(r"\\.\DISPLAY1", PRIMARY, PRIMARY, 96)];
+        // The line's own reach is 5 px.
+        let top = |reach| wants(&asked(&[(r"\\.\DISPLAY1", reach)]), &screens, 1.0, true, 24.0, Edge::Bottom, true, &[], &[])[0].band;
+        assert_eq!((top(5.0), top(30.0)), (24, 30));
     }
 
     #[test]

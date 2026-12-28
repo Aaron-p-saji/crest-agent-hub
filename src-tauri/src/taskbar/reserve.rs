@@ -210,7 +210,7 @@ pub(crate) fn bar_monitors() -> Vec<RECT> {
 }
 
 /// Whether the bars keep the padding off their edge (notch_strip.rs `wants`): they reserve a strip there (docked, or Keep room for
-/// the bar on), or hide automatically and leave the whole edge to the windows.
+/// the bar on), or have Auto-hide on, which leaves the whole edge to the windows.
 pub(crate) fn keeps_edge() -> bool {
     WISH.lock().unwrap_or_else(|e| e.into_inner()).0 || front::auto_hide()
 }
