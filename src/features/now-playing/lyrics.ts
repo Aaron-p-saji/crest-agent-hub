@@ -7,11 +7,11 @@ import { isNotchWindow } from "../../lib/windowKind";
 import { demo } from "../../dev/showcase-data";
 import { settings } from "../../settings/store";
 import { barShows, onBarShows } from "../taskbar/barPanels";
-import { LEAD, cacheKey, closedIndex, closedLinePair, foundOf, lineAt, lookupAllowed, lyricsOf, normalizeManualLyrics, parseManualLyrics, pickRecord, searchTerms, setManualLyricsEntry, untilNext, withExtra, type ClosedLyricPair, type Found, type LrclibRecord, type LyricLine, type Lyrics, type ManualLyricsMap } from "./lrc";
+import { LEAD, cacheKey, closedIndex, closedLinePair, foundOf, lineAt, lookupAllowed, lyricsOf, manualEntryKey, normalizeManualLyrics, parseManualLyrics, pickRecord, searchTerms, setManualLyricsEntry, untilNext, withExtra, type ClosedLyricPair, type Found, type LrclibRecord, type LyricLine, type Lyrics, type ManualLyricsMap } from "./lrc";
 import { CACHE_PREFIX, createLyricsCache, type CacheEntry } from "./lyricsCache";
 import { enabledSources, firstFound, type LyricSourceId } from "./lyricSources";
 import { lang } from "../../i18n";
-import { OFFLINE_TARGETS, detectLanguage, pairsFor, targetOf, translationLrc } from "./offline";
+import { detectLanguage, pairsFor, targetOf, translationKey, translationLrc } from "./offline";
 import { hasPair, offlineStatus, translateOffline } from "./offlineEngine";
 
 /*
@@ -44,21 +44,18 @@ export interface LyricsDraft {
   key: string;
   title: string;
   artist: string;
+  /** The text the editor opened with: while `text` is the same, there is nothing to save (draftShows). */
+  opened: string;
   text: string;
 }
 export const lyricsDraft = createStore<LyricsDraft | null>(null);
 
-/** Stable key for a song's manual lyrics, independent of online lyric source settings. */
-export const manualKey = (np: NowPlaying) => cacheKey(np.title, np.artist, np.duration);
+/** Stable key for a song's manual lyrics, independent of online lyric source settings and of a crossfade (manualEntryKey). */
+export const manualKey = (np: NowPlaying) => manualEntryKey(manualLyrics.get(), cacheKey(np.title, np.artist, np.duration));
 
-function clearOfflineTranslations(song: string) {
-  for (const target of OFFLINE_TARGETS) cache.forget(`offline:${target}\n${song}`);
-}
-
-/** Saves (or removes when empty) manual lyrics for `key` and clears any stale cached offline translations for that song. */
+/** Saves (or removes when empty) manual lyrics for `key`. */
 export function saveManualLyricsByKey(key: string, raw: string) {
   manualLyrics.set((cur) => setManualLyricsEntry(cur, key, raw));
-  clearOfflineTranslations(key);
 }
 
 /** Removes saved manual lyrics for `key`. */
@@ -66,7 +63,7 @@ export function removeManualLyricsByKey(key: string) {
   saveManualLyricsByKey(key, "");
 }
 
-/** Saves (or removes when empty) manual lyrics for `np` and clears any stale cached offline translations for that song. */
+/** Saves (or removes when empty) manual lyrics for `np`. */
 export function saveManualLyrics(np: NowPlaying, raw: string) {
   saveManualLyricsByKey(manualKey(np), raw);
 }
@@ -239,8 +236,8 @@ function loadLyrics(key: string, np: NowPlaying, order: LyricSourceId[], done: (
 export function useLyrics(np: NowPlaying | null, enabled: boolean): LyricsState | null {
   const order = enabledSources(settings.use((s) => s.music.lyricSources));
   const wanted = !!np && enabled && np.title.trim() !== "";
-  const mKey = wanted ? manualKey(np) : null;
-  const manualRaw = manualLyrics.use((m) => (mKey ? m[mKey] ?? "" : ""));
+  // The key is worked out in the selector, since it depends on the saved texts: one saved in another window can be this song's.
+  const manualRaw = manualLyrics.use((m) => (wanted ? m[manualKey(np)] ?? "" : ""));
   const manual = useMemo(() => (manualRaw ? parseManualLyrics(manualRaw) : null), [manualRaw]);
   const key = wanted && !manual ? lookupKey(np, order) : null;
   const [state, setState] = useState<{ key: string; value: LyricsState } | null>(null);
@@ -369,7 +366,8 @@ export function useOfflineTranslation(np: NowPlaying | null, lines: LyricLine[] 
     const from = detectLanguage(texts);
     const pairs = from ? pairsFor(from, target) : [];
     if (pairs.length === 0 || !pairs.every((p) => hasPair(status, p))) return;
-    const key = `offline:${target}\n${cacheKey(np.title, np.artist, np.duration)}`;
+    const song = manualKey(np);
+    const key = translationKey(target, song, manualLyrics.get()[song]);
     const apply = (lrc: string | null) => lrc && setMade({ from: lines, lines: withExtra(lines.map(({ translation: _, ...l }) => l), lrc, "translation") });
     const known = cache.get(key);
     if (known) return void apply(known.translation ?? null);

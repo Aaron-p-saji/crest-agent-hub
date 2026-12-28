@@ -18,7 +18,7 @@ import {
   useOfflineTranslation,
   useRomanized,
 } from "./lyrics";
-import { MANUAL_LYRICS_MAX_CHARS, type LyricWord } from "./lrc";
+import { MANUAL_LYRICS_MAX_CHARS, draftShows, type LyricWord } from "./lrc";
 import { t } from "../../i18n";
 
 /**
@@ -39,12 +39,14 @@ export function LyricsPanel({ np }: { np: NowPlaying }) {
   const music = settings.use().music;
   const state = useLyrics(np, true);
   const savedManual = useManualLyricsText(np);
-  const draft = lyricsDraft.use();
+  const kept = lyricsDraft.use();
+  const draft = kept && draftShows(kept, manualKey(np)) ? kept : null;
   const editing = draft !== null;
   const draftSaved = useManualLyricsTextByKey(draft?.key ?? null);
   const editorRef = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (editing) editorRef.current?.focus({ preventScroll: true });
+    // A hover opens the notch without the keyboard: a caret put in the field then would hold it open.
+    if (editing && document.hasFocus()) editorRef.current?.focus({ preventScroll: true });
   }, [editing]);
 
   // Translation first: a romanisation arriving later must not restart it.
@@ -66,7 +68,7 @@ export function LyricsPanel({ np }: { np: NowPlaying }) {
   const canAdd = np.title.trim() !== "" && state?.kind !== "loading";
 
   const openEditor = () => {
-    lyricsDraft.set({ key: manualKey(np), title: np.title, artist: np.artist, text: savedManual });
+    lyricsDraft.set({ key: manualKey(np), title: np.title, artist: np.artist, opened: savedManual, text: savedManual });
   };
   const closeEditor = () => lyricsDraft.set(null);
   const save = () => {
@@ -164,6 +166,8 @@ export function LyricsPanel({ np }: { np: NowPlaying }) {
       ) : plainLines ? (
         <div className="relative min-h-0 flex-1">
           <div
+            // The next song's text starts at its top.
+            key={manualKey(np)}
             className="absolute inset-0 overflow-y-auto px-2 py-2 [scrollbar-width:none]"
             style={{ maskImage: "linear-gradient(180deg, transparent, #000 10%, #000 90%, transparent)" }}
           >

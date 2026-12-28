@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MANUAL_LYRICS_MAX_CHARS, MANUAL_LYRICS_MAX_SONGS, MANUAL_LYRICS_MAX_TOTAL_CHARS, SHORT_GAP, cacheKey, closedIndex, closedLine, closedLinePair, foundOf, lineAt, lookupAllowed, lyricsOf, normalizeManualLyrics, parseLrc, parseManualLyrics, pickRecord, searchTerms, setManualLyricsEntry, untilNext, withExtra } from "./lrc.ts";
+import { MANUAL_LYRICS_MAX_CHARS, MANUAL_LYRICS_MAX_SONGS, MANUAL_LYRICS_MAX_TOTAL_CHARS, SHORT_GAP, cacheKey, closedIndex, closedLine, closedLinePair, draftShows, foundOf, lineAt, lookupAllowed, lyricsOf, manualEntryKey, normalizeManualLyrics, parseLrc, parseManualLyrics, pickRecord, searchTerms, setManualLyricsEntry, untilNext, withExtra } from "./lrc.ts";
 
 test("parses stamps, repeats, offset and tags", () => {
   const lines = parseLrc("[ar:Someone]\n[ti:Song]\n[00:12.50]First\r\n[00:05.00][01:02.3]Chorus  again\n[00:20.000]\nno stamp\n[1:03:5]x");
@@ -240,4 +240,39 @@ test("manual lyrics accept synced LRC and plain text, and normalize storage safe
   const normChars = Object.entries(normalized).reduce((n, [k, v]) => n + k.length + v.length, 0);
   assert.ok(normChars <= MANUAL_LYRICS_MAX_TOTAL_CHARS);
   assert.equal("n59" in normalized, true);
+});
+
+test("a typed line without a stamp goes on with the stamped one above it (#255)", () => {
+  const rows = (raw: string) => {
+    const lyrics = parseManualLyrics(raw);
+    return lyrics?.kind === "synced" ? lyrics.lines.map((l) => [l.time, l.text]) : lyrics;
+  };
+  assert.deepEqual(rows("[00:05.00]First half\r\nsecond half\r\n\r\n[00:10.00]Next"), [[5, "First half second half"], [10, "Next"]]);
+  // The offset still moves the lines when a credit follows it, and a section name does not take the line under it along.
+  assert.deepEqual(rows("[offset:2000]\nWords by someone\n[00:05.00]First\n[Chorus]\nand on\n[Both] again"), [[3, "First and on [Both] again"]]);
+});
+
+test("typed lyrics are found again when a crossfade changes the length, either way (#255)", () => {
+  const key = (duration: number) => cacheKey("Foto kita blur", "Someone", duration);
+  assert.equal(manualEntryKey({ [key(271)]: "a" }, key(264)), key(271));
+  assert.equal(manualEntryKey({ [key(264)]: "a" }, key(271)), key(264));
+  // Its own text first, then the closest one, at most 14 s away; never another song's.
+  assert.equal(manualEntryKey({ [key(264)]: "a", [key(265)]: "b" }, key(264)), key(264));
+  assert.equal(manualEntryKey({ [key(268)]: "a", [key(276)]: "b" }, key(264)), key(268));
+  assert.equal(manualEntryKey({ [key(264)]: "a" }, key(250)), key(264));
+  assert.equal(manualEntryKey({ [key(264)]: "a" }, key(249)), key(249));
+  assert.equal(manualEntryKey({ [cacheKey("Bintang 5", "Someone", 264)]: "a" }, key(265)), key(265));
+});
+
+test("an editor with nothing new to save shows only over its own song (#255)", () => {
+  // A saved text cut at the limit can end in a space.
+  const empty = { key: "a", opened: "", text: "" }, edit = { key: "a", opened: "Saved ", text: "Saved " };
+  assert.equal(draftShows(empty, "a"), true);
+  assert.equal(draftShows(empty, "b"), false);
+  assert.equal(draftShows(edit, "b"), false);
+  assert.equal(draftShows({ ...empty, text: "Typed" }, "b"), true);
+  assert.equal(draftShows({ ...edit, text: "Saved, and more" }, "b"), true);
+  // A stray space, or a saved text cleared and left: neither can be saved.
+  assert.equal(draftShows({ ...empty, text: " \n" }, "b"), false);
+  assert.equal(draftShows({ ...edit, text: "" }, "b"), false);
 });

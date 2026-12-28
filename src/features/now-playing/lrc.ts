@@ -35,6 +35,19 @@ export const MANUAL_LYRICS_MAX_TOTAL_CHARS = 1_000_000;
 
 export type ManualLyricsMap = Record<string, string>;
 
+/** A line without a stamp goes on with the stamped one above it, as parseLrc skips it; tags and section names (`[Chorus]`) stay out. */
+function joinUnstamped(text: string): string {
+  const rows: string[] = [];
+  let stamped = -1;
+  for (const raw of text.split(/\r?\n/)) {
+    const row = raw.trim();
+    if (STAMP.test(row)) stamped = rows.push(row) - 1;
+    else if (stamped < 0 || /^\[[^\]]*\]$/.test(row)) rows.push(row);
+    else rows[stamped] += ` ${row}`;
+  }
+  return rows.join("\n");
+}
+
 /**
  * Parses user-entered lyrics: synced LRC when timestamps are present, else plain lines (keeping single blank stanza dividers).
  * Returns null when no non-empty line exists.
@@ -42,7 +55,7 @@ export type ManualLyricsMap = Record<string, string>;
 export function parseManualLyrics(raw: string): Lyrics | null {
   const trimmed = raw.slice(0, MANUAL_LYRICS_MAX_CHARS).trim();
   if (!trimmed) return null;
-  const synced = parseLrc(trimmed);
+  const synced = parseLrc(joinUnstamped(trimmed));
   if (synced.some((l) => l.text)) return { kind: "synced", lines: synced, manual: true };
   const lines: string[] = [];
   for (const part of trimmed.split(/\r?\n/)) {
@@ -91,6 +104,24 @@ export function setManualLyricsEntry(map: ManualLyricsMap, key: string, raw: str
   rest.push([key, cleaned]);
   return capManualLyrics(rest);
 }
+
+/**
+ * The key a song's manual lyrics are saved under: the one with its title and artist and the closest length, up to CROSSFADE_SLACK away
+ * either way, since a player that crossfades reports the song shorter; without any, its own.
+ */
+export function manualEntryKey(map: ManualLyricsMap, key: string): string {
+  const cut = key.lastIndexOf("\n") + 1;
+  let best = key, least = CROSSFADE_SLACK;
+  for (const k of Object.keys(map)) {
+    const gap = k.startsWith(key.slice(0, cut)) ? Math.abs(Number(k.slice(cut)) - Number(key.slice(cut))) : Infinity;
+    if (gap <= least) [best, least] = [k, gap];
+  }
+  return best;
+}
+
+/** Whether a kept draft shows while `song` plays: always over its own song, over another only with something typed in it to save. */
+export const draftShows = (draft: { key: string; opened: string; text: string }, song: string) =>
+  draft.key === song || !["", draft.opened.trim()].includes(draft.text.trim());
 
 /** Lines show this much before their stamp, so they appear as they are sung rather than after. */
 export const LEAD = 0.25;
