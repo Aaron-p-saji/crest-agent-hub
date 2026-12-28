@@ -14,7 +14,7 @@ import { customAppIcons, recycleBin, setCustomAppIcon, setTaskbar } from "../sto
 import { openPanel, type PanelAnchor } from "../panel";
 import { folderLabel } from "./FolderPanel";
 import { holdBriefly } from "./hold";
-import { GROUP_MENU, appKey, customIconKey, jumpHeading, menuFor, menuKey, newInstance, placeMenu, windowMenuRows, type BarButton, type Click, type GroupEntry, type JumpList, type Win, type WindowEntry, type WindowState } from "../model";
+import { GROUP_MENU, appKey, customIconKey, jumpHeading, menuFor, menuKey, moveCustomIcon, newInstance, placeMenu, windowMenuRows, type BarButton, type Click, type GroupEntry, type JumpList, type Win, type WindowEntry, type WindowState } from "../model";
 import { growFrom, nudge, popupAt, popupY } from "../position";
 import { useBarEdge } from "./barEdge";
 
@@ -224,19 +224,13 @@ export function AppMenu({ b, act, close, fail, move }: { b: BarButton; act: (c: 
   const iconKey = customIconKey(b);
   const fallbackKey = appKey(b).toLowerCase();
   const hasCustomIcon = Boolean(customIcons[iconKey] ?? customIcons[fallbackKey]);
-  // An app with an entry pins it; one without asks Rust to pin its window, copying any custom icon to a newly created pin (e.g. browser profiles).
+  // An app with an entry pins it; one without asks Rust to pin its window. A custom icon moves to the pin, whose id may be new (e.g. browser profiles).
+  const pinAs = (fav: Favorite) => {
+    customAppIcons.set((cur) => moveCustomIcon(cur, b, fav.id));
+    togglePin(fav);
+  };
   const pin = () =>
-    b.pins.length
-      ? togglePin(b.pins[0])
-      : void taskbar.pinWindow(b.windows[0].id).then((fav) => {
-          const cur = customAppIcons.get();
-          const existing = cur[iconKey] ?? cur[fallbackKey];
-          const nextKey = fav.id.toLowerCase();
-          if (existing && nextKey !== iconKey && nextKey !== fallbackKey) {
-            setCustomAppIcon(nextKey, existing);
-          }
-          togglePin(fav);
-        }, () => fail(t("{name} lässt sich nicht anheften", { name: b.name })));
+    b.pins.length ? pinAs(b.pins[0]) : void taskbar.pinWindow(b.windows[0].id).then(pinAs, () => fail(t("{name} lässt sich nicht anheften", { name: b.name })));
   const pickIcon = () => {
     void taskbar.pickIcon().then(
       (src) => {

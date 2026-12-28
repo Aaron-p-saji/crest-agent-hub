@@ -2555,7 +2555,7 @@
  "Symbol konnte nicht geladen werden": "Не удалось загрузить значок",
  "Eigene App-Symbole": "Пользовательские значки приложений",
  "1 App mit eigenem Symbol auf der Taskleiste": "1 приложение со своим значком на панели задач",
- "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} приложений со своими значками на панели задач",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "Приложений со своими значками на панели задач: {n}",
  "Alle zurücksetzen": "Сбросить все",
  "Neue Notiz": "Новая заметка",
  "Ohne Titel": "Без названия",

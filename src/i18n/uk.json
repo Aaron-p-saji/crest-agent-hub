@@ -2554,7 +2554,7 @@
  "Symbol konnte nicht geladen werden": "Не вдалося завантажити значок",
  "Eigene App-Symbole": "Власні значки програм",
  "1 App mit eigenem Symbol auf der Taskleiste": "1 програма з власним значком на панелі завдань",
- "{n} Apps mit eigenem Symbol auf der Taskleiste": "{n} програм із власними значками на панелі завдань",
+ "{n} Apps mit eigenem Symbol auf der Taskleiste": "Програм із власними значками на панелі завдань: {n}",
  "Alle zurücksetzen": "Скинути всі",
  "Neue Notiz": "Нова нотатка",
  "Ohne Titel": "Без назви",

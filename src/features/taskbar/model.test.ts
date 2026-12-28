@@ -47,6 +47,7 @@ import {
   menuKey,
   newInstance,
   moveBefore,
+  moveCustomIcon,
   moveItem,
   movePinned,
   normalizeTaskbar,
@@ -75,6 +76,7 @@ import {
   type BarButton,
   type BarItem,
   type Group,
+  type Pin,
   type Win,
   type Zone,
 } from "./model.ts";
@@ -387,6 +389,22 @@ test("a button shows its entry's icon, and its exe's until that is there, on a w
   assert.ok(totalIconChars <= CUSTOM_ICONS_MAX_TOTAL_CHARS);
   assert.equal("big0" in heavyIcons, false);
   assert.equal("big29" in heavyIcons, true);
+});
+
+test("pinning an app moves its custom icon to the pin", () => {
+  const png = "data:image/png;base64,AA==";
+  const open = (key: string, pins: Pin[] = []) => barButtons([], [{ key, name: "App", pins, windows: [{ id: 5, title: "t", minimized: false, flashing: false }] }])[0];
+  // A browser profile's pin has an id of its own; the old entry would bring the icon back after a reset and count the app twice.
+  const profile = open("chrome.userdata.profile1");
+  assert.deepEqual(moveCustomIcon({ "chrome.userdata.profile1": png }, profile, "crest-pin:1"), { "crest-pin:1": png });
+  // Set before the Start list was read, under the window's key.
+  assert.deepEqual(moveCustomIcon({ "c:\\app.exe": png }, open("c:\\app.exe", [{ id: "Entry", name: "App" }]), "Entry"), { entry: png });
+  // A plain program's pin is its window's key in Windows' casing: the icon stays.
+  assert.deepEqual(moveCustomIcon({ "c:\\tools\\app.exe": png }, open("c:\\tools\\app.exe"), "C:\\Tools\\App.exe"), { "c:\\tools\\app.exe": png });
+  // With the list full no other app loses its icon, and an app without one changes nothing.
+  const others = Object.fromEntries(Array.from({ length: CUSTOM_ICONS_MAX - 1 }, (_, i) => [`k${i}`, png]));
+  assert.deepEqual(moveCustomIcon({ ...others, "chrome.userdata.profile1": png }, profile, "crest-pin:1"), { ...others, "crest-pin:1": png });
+  assert.equal(moveCustomIcon(others, profile, "crest-pin:1"), others);
 });
 
 test("an open app is pinnable and spawnable as Rust says, a pinned one never pinnable", () => {

@@ -786,6 +786,13 @@ export function setCustomIconEntry(map: CustomIcons, key: string, src: string | 
   return capCustomIcons(rest);
 }
 
+/** `b`'s custom icon moved to `id`, the pin it just got. Its old entries go first, so with the list full no other app loses its icon. */
+export function moveCustomIcon(map: CustomIcons, b: BarButton, id: string): CustomIcons {
+  const { [customIconKey(b)]: own, [appKey(b).toLowerCase()]: fallback, ...rest } = map;
+  const src = own ?? fallback;
+  return src ? setCustomIconEntry(rest, id, src) : map;
+}
+
 /** A button's icon: its custom override first, else its entry's, and until that is there the one drawn from its exe. */
 export const buttonIcon = (b: BarButton, entries: AppIcons, own: AppIcons, custom: CustomIcons = {}): string | null | undefined =>
   custom[customIconKey(b)] ?? custom[appKey(b).toLowerCase()] ?? entries[launchId(b) ?? ""] ?? own[appKey(b)];

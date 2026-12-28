@@ -395,7 +395,7 @@ const ICON_MAX_BYTES: u64 = 10 * 1024 * 1024;
 /// Decodes a custom app icon file (image, ICO, EXE or LNK) into a compact PNG data URL sized up to ICON_MAX_PX (#255).
 /// Inspects the file's bytes rather than its extension and rejects images over 8:1 aspect ratio before allocating pixels.
 pub(crate) fn load_custom_icon(path: &Path) -> Result<String, String> {
-    use image::{imageops::FilterType, DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits};
+    use image::{imageops::FilterType, metadata::Orientation, DynamicImage, ImageDecoder, ImageFormat, ImageReader, Limits};
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     if matches!(ext.as_str(), "exe" | "lnk") {
         let p = path.to_string_lossy().into_owned();
@@ -407,7 +407,7 @@ pub(crate) fn load_custom_icon(path: &Path) -> Result<String, String> {
     }
     let bytes = std::fs::read(path).map_err(|_| "unreadable")?;
     if let Ok(format) = image::guess_format(&bytes) {
-        if let Ok(decoder) = ImageReader::with_format(std::io::Cursor::new(&bytes), format).into_decoder() {
+        if let Ok(mut decoder) = ImageReader::with_format(std::io::Cursor::new(&bytes), format).into_decoder() {
             let (width, height) = decoder.dimensions();
             let side = width.min(height);
             // Same guard as media.rs `shrink`: scaling an extreme strip would allocate gigabytes for a single row.
@@ -415,14 +415,23 @@ pub(crate) fn load_custom_icon(path: &Path) -> Result<String, String> {
                 return Err("unreadable".into());
             }
             Limits::default().reserve(decoder.total_bytes()).map_err(|_| "unreadable")?;
-            if let Ok(img) = DynamicImage::from_decoder(decoder) {
-                let resized = if width > ICON_MAX_PX || height > ICON_MAX_PX {
-                    img.resize(ICON_MAX_PX, ICON_MAX_PX, FilterType::Lanczos3)
-                } else {
-                    img
-                };
+            // Turned by its EXIF as the browser does, so not a WebP, whose decoder would also allocate whatever size the EXIF claims.
+            let turn = if format == ImageFormat::WebP { Orientation::NoTransforms } else { decoder.orientation().unwrap_or(Orientation::NoTransforms) };
+            if let Ok(mut img) = DynamicImage::from_decoder(decoder) {
+                if width > ICON_MAX_PX || height > ICON_MAX_PX {
+                    // Weighted by the alpha as in media.rs `shrink`: the colour hidden under transparent pixels stays out of the edges.
+                    let alpha = img.color().has_alpha();
+                    if alpha {
+                        img = crate::media::weigh(img, |c, a| (c * a + 127) / 255);
+                    }
+                    img = img.resize(ICON_MAX_PX, ICON_MAX_PX, FilterType::Lanczos3);
+                    if alpha {
+                        img = crate::media::weigh(img, |c, a| (c * 255 + a / 2).checked_div(a).unwrap_or(0));
+                    }
+                }
+                img.apply_orientation(turn);
                 let mut png = Vec::new();
-                resized.write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png).map_err(|_| "unreadable")?;
+                img.write_to(&mut std::io::Cursor::new(&mut png), ImageFormat::Png).map_err(|_| "unreadable")?;
                 return Ok(format!("data:image/png;base64,{}", base64::Engine::encode(&base64::engine::general_purpose::STANDARD, png)));
             }
         }
@@ -760,5 +769,50 @@ mod tests {
         std::fs::write(&bad, b"not a valid png").unwrap();
         assert_eq!(load_custom_icon(&bad), Err("unreadable".into()));
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    /// The icon `load_custom_icon` makes of a file `name` holding `bytes`.
+    fn icon_of(name: &str, bytes: &[u8]) -> image::RgbaImage {
+        let path = std::env::temp_dir().join(format!("crest-custom-icon-{}-{name}", std::process::id()));
+        std::fs::write(&path, bytes).unwrap();
+        let url = load_custom_icon(&path);
+        let _ = std::fs::remove_file(&path);
+        let png = base64::Engine::decode(&base64::engine::general_purpose::STANDARD, url.unwrap().strip_prefix("data:image/png;base64,").unwrap()).unwrap();
+        image::load_from_memory(&png).unwrap().into_rgba8()
+    }
+
+    #[test]
+    fn a_photo_taken_upright_makes_an_upright_icon() {
+        use image::codecs::{jpeg::JpegEncoder, webp::WebPEncoder};
+        use image::ImageEncoder;
+        // A photo stored on its side (EXIF orientation 6): its left, black here, belongs at the top.
+        let exif = b"II*\0\x08\0\0\0\x01\0\x12\x01\x03\0\x01\0\0\0\x06\0\0\0\0\0\0\0".to_vec();
+        let photo = |width: u32| image::RgbImage::from_fn(width, width / 2, |x, _| image::Rgb([if x < width / 2 { 0 } else { 255 }; 3]));
+        // One made smaller, and one small enough as it is.
+        for (width, size) in [(256, (48, 96)), (64, (32, 64))] {
+            let mut jpeg = Vec::new();
+            let mut encoder = JpegEncoder::new(&mut jpeg);
+            encoder.set_exif_metadata(exif.clone()).unwrap();
+            photo(width).write_with_encoder(encoder).unwrap();
+            let icon = icon_of("photo.jpg", &jpeg);
+            assert_eq!(icon.dimensions(), size);
+            assert!(icon.get_pixel(16, 8)[0] < 20 && icon.get_pixel(16, size.1 - 8)[0] > 235);
+        }
+        let mut webp = Vec::new();
+        let mut encoder = WebPEncoder::new_lossless(&mut webp);
+        encoder.set_exif_metadata(exif).unwrap();
+        photo(256).write_with_encoder(encoder).unwrap();
+        assert_eq!(icon_of("photo.webp", &webp).dimensions(), (96, 48), "a browser does not turn a WebP");
+    }
+
+    #[test]
+    fn the_colour_under_transparent_pixels_stays_out_of_an_icons_edges() {
+        // White on transparent black, with a slanted edge.
+        let logo = image::RgbaImage::from_fn(512, 512, |x, y| image::Rgba([if x > y { 255 } else { 0 }; 4]));
+        let mut png = Vec::new();
+        logo.write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png).unwrap();
+        let icon = icon_of("logo.png", &png);
+        assert!(icon.pixels().any(|p| (1..255).contains(&p[3])));
+        assert!(icon.pixels().all(|p| p[3] == 0 || p[0] == 255));
     }
 }
