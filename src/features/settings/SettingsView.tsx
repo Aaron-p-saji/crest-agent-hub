@@ -1606,7 +1606,7 @@ function EdgePaddingRow({ value, onChange }: { value: number; onChange: (v: numb
     <Row
       icon="padding"
       label={t("Abstand zum Bildschirmrand")}
-      hint={t("Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen; Vollbild deckt ihn ab")}
+      hint={t("Abstand rund um alle vier Bildschirmränder für maximierte Fenster. Kanten mit Taskleiste oder Notch behalten ihren Streifen, wenn er tiefer ist; Vollbild deckt ihn ab")}
     >
       <div className="flex w-52 items-center gap-2">
         <Slider label={t("Abstand zum Bildschirmrand")} value={v} min={0} max={EDGE_PADDING_MAX} step={1} valueText={text} onChange={hold} onRelease={release} />

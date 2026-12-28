@@ -244,7 +244,7 @@ export function VaultSettings() {
       <Row icon="backup" label={t("Exportieren")} hint={t("Verschlüsselte Sicherung (Passwörter & 2FA)")}>
         <Button onClick={startExport} disabled={status.items.length === 0}>{t("Exportieren")}</Button>
       </Row>
-      <Row icon="download" label={t("Importieren")} hint={t("Crest-Sicherung, Passwort-CSV, 2FA-Links oder Bitwarden/Aegis-JSON")}>
+      <Row icon="download" label={t("Importieren")} hint={t("Tresor-Sicherung (.crestvault), Passwort-CSV, 2FA-Links oder Bitwarden/Aegis-JSON")}>
         <Button onClick={startImport}>{t("Importieren")}</Button>
       </Row>
       <Row icon="lock_reset" label={t("Tresor zurücksetzen")} hint={status.hello ? t("Löscht alle Einträge.") : t("PIN vergessen? Löscht alle Einträge.")}>
