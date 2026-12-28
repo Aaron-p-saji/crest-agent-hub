@@ -15,17 +15,25 @@ fn run_exe(exe: &Path, args: &[&str], timeout: Duration) -> bool {
     agy_output(child, timeout).is_ok()
 }
 
+/// What the answer to `agy login --status` says (agy_exit's); None for a CLI that is there but not signed in.
+fn status_answer(answer: Option<(i32, Option<String>)>) -> Option<&'static str> {
+    match answer {
+        Some((0, _)) => Some("connected"),
+        // A saved sign-in it could not check (offline), or no answer in time: `agy login` and `/usage` would both open Google's sign-in.
+        Some((1, Some(text))) if text.contains("could not verify") => Some("failed"),
+        None => Some("failed"),
+        Some((1, _)) => None,
+        // `agy login` exists since 1.5.28; an older CLI refuses `--status` with 2 and keeps working via `-p /usage`.
+        _ => Some("legacy"),
+    }
+}
+
 /// Checks an `agy` executable and optionally launches `agy login`.
 /// Returns `(status, newly_signed_in)`: `newly_signed_in` is true only after a fresh sign-in succeeds,
 /// so pressing Connect while already signed in never drops the cached reading or bypasses a 429 pause.
 fn probe_exe(exe: &Path, status_child: std::process::Child, connect: bool) -> (&'static str, bool) {
-    match agy_exit(status_child, STATUS_TIMEOUT) {
-        Some((0, _)) => return ("connected", false),
-        // A saved sign-in it could not check (offline): `agy login` and `/usage` would both open Google's sign-in.
-        Some((1, Some(text))) if text.contains("could not verify") => return ("failed", false),
-        Some((1, _)) => {}
-        // `agy login` exists since 1.5.28; an older CLI refuses `--status` with 2 and keeps working via `-p /usage`.
-        _ => return ("legacy", false),
+    if let Some(status) = status_answer(agy_exit(status_child, STATUS_TIMEOUT)) {
+        return (status, false);
     }
     if !connect {
         return ("ready", false);
@@ -148,6 +156,14 @@ pub async fn antigravity_connection(
 mod tests {
     use super::*;
     use crate::usage::{Provider, Window};
+
+    #[test]
+    fn a_status_check_that_does_not_answer_in_time_opens_no_sign_in() {
+        assert_eq!(status_answer(None), Some("failed"));
+        assert_eq!(status_answer(Some((0, None))), Some("connected"));
+        assert_eq!(status_answer(Some((2, None))), Some("legacy"));
+        assert_eq!(status_answer(Some((1, None))), None);
+    }
 
     #[test]
     fn status_checks_the_app_usage_source_before_the_cli() {
