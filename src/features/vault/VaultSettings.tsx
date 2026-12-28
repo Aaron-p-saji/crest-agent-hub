@@ -22,8 +22,8 @@ type Flow =
   | { step: "import-pass" };
 
 /**
- * Settings → Tools → Vault. Weakening the protection (PIN off, new PIN) and importing/exporting
- * ask for the current PIN or Windows Hello; Rust enforces that, this only drives the dialog.
+ * Settings → Tools → Vault. Weakening the protection (PIN off, new PIN), importing and exporting need an
+ * unlocked vault, which Rust checks. Only startExport asks for the PIN or Windows Hello again before each export.
  */
 export function VaultSettings() {
   const status = vaultStatus.use();
@@ -37,10 +37,18 @@ export function VaultSettings() {
   const indexed = useContext(SearchIndexContext);
 
   useEffect(() => {
-    void refreshVault();
+    // The vault may have been set up or filled in the notch meanwhile: read again when this window comes back.
+    const read = () => void refreshVault();
+    read();
+    window.addEventListener("focus", read);
     void vault.helloSupported().then(setHelloSupported, () => setHelloSupported(false));
-    // The search's hidden copy goes when its field loses the focus: that is not leaving the page.
-    if (!indexed) return () => void vault.lock();
+    return () => {
+      window.removeEventListener("focus", read);
+      // The search's hidden copy goes when its field loses the focus: that is not leaving the page.
+      if (indexed) return;
+      void vault.importCancel();
+      void vault.lock();
+    };
   }, []);
 
   useEffect(() => {
@@ -83,7 +91,10 @@ export function VaultSettings() {
     if (res.notImported > 0) parts.push(t("{n} nicht importiert (nicht unterstützt oder ungültig)", { n: res.notImported }));
     setNotice({
       text: parts.join(" · "),
-      sub: res.plaintext ? t("Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.") : undefined,
+      // Not for a file nothing came from: deleting it would lose everything in it.
+      sub: res.plaintext && res.addedPasswords + res.addedTotp + res.skipped > 0
+        ? t("Importiert werden nur Namen, Benutzernamen, Passwörter und 2FA-Codes. Notizen, Webadressen und andere Felder bleiben nur in der Datei. Lösche die unverschlüsselte Datei, wenn du sie nicht mehr brauchst.")
+        : undefined,
       tone: res.notImported > 0 ? "warn" : "ok",
     });
   };
@@ -179,7 +190,7 @@ export function VaultSettings() {
         onDone={(res) => {
           setExportDraft({ pass: "", confirm: "" });
           setFlow(null);
-          if (res) setNotice({ text: t("Exportiert: {p} Passwörter, {c} 2FA", { p: res.passwords, c: res.totp }), tone: "ok" });
+          setNotice({ text: t("Exportiert: {p} Passwörter, {c} 2FA", { p: res.passwords, c: res.totp }), tone: "ok" });
         }}
         onLocked={() => setFlow({ step: "unlock", then: async () => setFlow({ step: "export" }) })}
       />
@@ -237,7 +248,7 @@ export function VaultSettings() {
         <Button onClick={startImport}>{t("Importieren")}</Button>
       </Row>
       <Row icon="lock_reset" label={t("Tresor zurücksetzen")} hint={status.hello ? t("Löscht alle Einträge.") : t("PIN vergessen? Löscht alle Einträge.")}>
-        <Button onClick={() => (confirmReset ? void vault.reset().then(refreshVault) : setConfirmReset(true))}>
+        <Button onClick={() => (confirmReset ? void run(() => vault.reset().then(() => setFlow(null))) : setConfirmReset(true))}>
           <span className={confirmReset ? "text-red" : undefined}>{confirmReset ? t("Wirklich alles löschen?") : t("Zurücksetzen")}</span>
         </Button>
       </Row>
@@ -272,7 +283,7 @@ function ExportPanel(props: {
   draft: { pass: string; confirm: string };
   onDraft: (next: { pass: string; confirm: string }) => void;
   onCancel: () => void;
-  onDone: (res: { passwords: number; totp: number } | null) => void;
+  onDone: (res: { passwords: number; totp: number }) => void;
   onLocked: () => void;
 }) {
   const { pass, confirm } = props.draft;
@@ -292,7 +303,8 @@ function ExportPanel(props: {
     setBusy(true);
     try {
       const res = await vault.exportFile(pass);
-      props.onDone(res);
+      // Save dialog cancelled: the panel stays, with what was typed.
+      if (res) props.onDone(res);
     } catch (e) {
       const code = vaultError(e);
       if (code === "locked") props.onLocked();

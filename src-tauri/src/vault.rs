@@ -395,9 +395,14 @@ pub fn vault_unlock(pin: String, app: AppHandle, state: State<'_, VaultState>) -
 pub fn vault_lock(state: State<'_, VaultState>) {
     // Behind a save or unlock still under way, as on the main thread before, so a lock right after an unlock is not undone by it.
     let _guard = state.lock.lock().unwrap();
+    lock(&state);
+}
+
+/// Leaves the backup that waits for its passphrase, which is still encrypted: the notch locks as its Vault closes, while the
+/// settings page goes on with the import after the PIN. The page drops it when it is left.
+fn lock(state: &VaultState) {
     *state.unlocked_until.lock().unwrap() = None;
     *state.pending.lock().unwrap() = None;
-    *state.pending_import.lock().unwrap() = None;
     *state.hello_key.lock().unwrap() = None;
 }
 
@@ -690,11 +695,18 @@ pub async fn vault_export(
         .map_err(|_| "write".to_string())??;
 
     let path_for_write = chosen.clone();
-    tauri::async_runtime::spawn_blocking(move || crate::write_atomic(Path::new(&path_for_write), content.as_bytes()))
+    tauri::async_runtime::spawn_blocking(move || write_backup(Path::new(&path_for_write), content.as_bytes()))
         .await
         .map_err(|_| "write".to_string())?
         .map_err(|_| "write".to_string())?;
     Ok(Some(ExportResult { path: chosen, passwords: pw_count, totp: totp_count }))
+}
+
+/// The temp file takes the whole name plus ".tmp": the "name.tmp" of `write_atomic` could be a file of the person's.
+fn write_backup(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut tmp = path.as_os_str().to_owned();
+    tmp.push(".tmp");
+    crate::write_through(Path::new(&tmp), path, bytes)
 }
 
 fn read_import_file(path: &Path) -> Result<String, String> {
@@ -752,7 +764,7 @@ pub async fn vault_import_pick(
             let _guard = state.lock.lock().unwrap();
             require(&state, true)?;
             let mut data = load_full(&app, &state)?;
-            let summary = vault_port::merge_items(&mut data.items, parsed.entries, now_nanos(), now_secs())?;
+            let summary = vault_port::merge_items(&mut data.items, parsed.entries, now_nanos(), now_secs());
             if summary.added_passwords > 0 || summary.added_totp > 0 {
                 save(&app, &data)?;
             }
@@ -783,7 +795,7 @@ pub async fn vault_import_decrypt(
     let _guard = state.lock.lock().unwrap();
     require(&state, true)?;
     let mut data = load_full(&app, &state)?;
-    let summary = vault_port::merge_items(&mut data.items, parsed.entries, now_nanos(), now_secs())?;
+    let summary = vault_port::merge_items(&mut data.items, parsed.entries, now_nanos(), now_secs());
     if summary.added_passwords > 0 || summary.added_totp > 0 {
         save(&app, &data)?;
     }
@@ -1236,6 +1248,33 @@ mod tests {
         assert_eq!(open_sealed(&key, &sealed).unwrap()["a"], "secret");
         assert!(open_sealed(&[8u8; 32], &sealed).is_err());
         assert!(open_sealed(&key, "").unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_lock_keeps_the_backup_that_waits_for_its_passphrase() {
+        let state = VaultState::default();
+        *state.unlocked_until.lock().unwrap() = Some(Instant::now() + UNLOCK_IDLE);
+        *state.hello_key.lock().unwrap() = Some([7; 32]);
+        *state.pending_import.lock().unwrap() = Some("backup".into());
+        lock(&state);
+        assert!(state.unlocked_until.lock().unwrap().is_none() && state.hello_key.lock().unwrap().is_none());
+        assert_eq!(state.pending_import.lock().unwrap().as_deref(), Some("backup"));
+    }
+
+    #[test]
+    fn a_saved_backup_leaves_the_other_files_of_its_folder_alone() {
+        let dir = std::env::temp_dir().join(format!("crest-vault-backup-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("taken.crestvault").join("full")).unwrap();
+        std::fs::write(dir.join("name.tmp"), "mine").unwrap();
+        write_backup(&dir.join("name.crestvault"), b"backup").unwrap();
+        // A folder has that name: the save fails and its temp file goes.
+        assert!(write_backup(&dir.join("taken.crestvault"), b"backup").is_err());
+        let mut names: Vec<String> = std::fs::read_dir(&dir).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect();
+        names.sort();
+        let kept = std::fs::read_to_string(dir.join("name.tmp"));
+        std::fs::remove_dir_all(&dir).unwrap();
+        assert_eq!(names, ["name.crestvault", "name.tmp", "taken.crestvault"]);
+        assert_eq!(kept.unwrap(), "mine");
     }
 
     #[test]

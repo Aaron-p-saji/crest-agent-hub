@@ -17,6 +17,7 @@ use sha2::Sha256;
 use crate::vault::{normalize_secret, parse_input, parse_otpauth, Item, Kind, Otp};
 
 pub(crate) const MAX_IMPORT_BYTES: u64 = 10 * 1024 * 1024;
+/// For a file from another app. The vault and its backups have no limit, or a larger vault could never be restored.
 pub(crate) const MAX_VAULT_ENTRIES: usize = 2_000;
 pub(crate) const MIN_PASSPHRASE_LEN: usize = 12;
 const PBKDF2_ITERATIONS: u32 = 600_000;
@@ -162,11 +163,8 @@ pub(crate) fn decrypt_backup(text: &str, passphrase: &str) -> Result<ParsedImpor
         .decrypt(Nonce::from_slice(&nonce_bytes), ciphertext.as_slice())
         .map_err(|_| "wrong-passphrase".to_string())?;
     let payload: BackupPayload = serde_json::from_slice(&plain).map_err(|_| "import-format".to_string())?;
-    if payload.items.len() > MAX_VAULT_ENTRIES {
-        return Err("import-too-many".into());
-    }
     let (entries, dropped) = sanitize_items(payload.items);
-    if entries.is_empty() {
+    if entries.is_empty() && dropped == 0 {
         return Err("import-empty".into());
     }
     Ok(ParsedImport { entries, not_imported: dropped, plaintext: false })
@@ -187,23 +185,16 @@ pub(crate) fn parse_import(text: &str, passphrase: Option<&str>) -> Result<Parse
             };
         }
         let parsed = parse_json_import(trimmed)?;
-        if parsed.entries.is_empty() {
+        if parsed.entries.is_empty() && parsed.not_imported == 0 {
             return Err("import-empty".into());
         }
         return Ok(ParseOutcome::Parsed(parsed));
     }
-    if trimmed.lines().any(|l| l.trim().to_ascii_lowercase().starts_with("otpauth://")) {
-        let parsed = parse_otpauth_lines(trimmed)?;
-        if parsed.entries.is_empty() {
-            return Err("import-empty".into());
-        }
-        return Ok(ParseOutcome::Parsed(parsed));
+    // The first line decides: a note in a CSV can hold a link on a line of its own.
+    if trimmed.lines().next().is_some_and(|l| l.to_ascii_lowercase().starts_with("otpauth://")) {
+        return Ok(ParseOutcome::Parsed(parse_otpauth_lines(trimmed)?));
     }
-    let parsed = parse_csv_import(trimmed)?;
-    if parsed.entries.is_empty() {
-        return Err("import-empty".into());
-    }
-    Ok(ParseOutcome::Parsed(parsed))
+    Ok(ParseOutcome::Parsed(parse_csv_import(trimmed)?))
 }
 
 fn parse_otpauth_lines(text: &str) -> Result<ParsedImport, String> {
@@ -358,7 +349,8 @@ fn parse_json_import(text: &str) -> Result<ParsedImport, String> {
 }
 
 /// RFC 4180 CSV parser supporting quoted fields, escaped quotes, and embedded line breaks.
-fn parse_csv_rows(text: &str) -> Vec<Vec<String>> {
+/// None if a quote never closes: one password would hold the rest of the file.
+fn parse_csv_rows(text: &str) -> Option<Vec<Vec<String>>> {
     let mut rows = Vec::new();
     let mut row = Vec::new();
     let mut field = String::new();
@@ -411,11 +403,11 @@ fn parse_csv_rows(text: &str) -> Vec<Vec<String>> {
             rows.push(row);
         }
     }
-    rows
+    (!in_quotes).then_some(rows)
 }
 
 fn parse_csv_import(text: &str) -> Result<ParsedImport, String> {
-    let rows = parse_csv_rows(text);
+    let rows = parse_csv_rows(text).ok_or("import-format")?;
     if rows.len() < 2 {
         return Err("import-format".into());
     }
@@ -423,7 +415,8 @@ fn parse_csv_import(text: &str) -> Result<ParsedImport, String> {
     let find = |names: &[&str]| headers.iter().position(|h| names.contains(&h.as_str()));
     let col_name = find(&["name", "title", "service", "site", "login_name"]);
     let col_url = find(&["url", "origin_url", "login_uri", "website", "hostname"]);
-    let col_user = find(&["username", "login_username", "user", "email", "login"]);
+    let col_user = find(&["username", "login_username", "user", "login"]);
+    let col_email = find(&["email"]);
     let col_pass = find(&["password", "login_password", "pass"]);
     let col_totp = find(&["totp", "login_totp", "otpauth", "otp", "2fa"]);
     if col_pass.is_none() && col_totp.is_none() {
@@ -438,7 +431,8 @@ fn parse_csv_import(text: &str) -> Result<ParsedImport, String> {
         let raw_name = cell(row, col_name).trim();
         let url = cell(row, col_url).trim();
         let name = if !raw_name.is_empty() { raw_name.to_string() } else { host_of(url) };
-        let username = cell(row, col_user).trim().to_string();
+        let user = cell(row, col_user).trim();
+        let username = if !user.is_empty() { user.to_string() } else { cell(row, col_email).trim().to_string() };
         let password = cell(row, col_pass);
         let totp_raw = cell(row, col_totp).trim();
         let mut added_any = false;
@@ -528,9 +522,8 @@ fn sanitize_items(items: Vec<PortItem>) -> (Vec<PortItem>, usize) {
     (out, dropped)
 }
 
-/// Merges imported items into `existing`, ignoring exact duplicates, capping total vault entries at MAX_VAULT_ENTRIES,
-/// and assigning collision-free IDs. Leaves `existing` untouched if the limit would be exceeded.
-pub(crate) fn merge_items(existing: &mut Vec<Item>, incoming: Vec<PortItem>, base_nanos: u128, now: u64) -> Result<MergeSummary, String> {
+/// Merges imported items into `existing`, ignoring exact duplicates and assigning collision-free IDs.
+pub(crate) fn merge_items(existing: &mut Vec<Item>, incoming: Vec<PortItem>, base_nanos: u128, now: u64) -> MergeSummary {
     let mut pw_seen: HashSet<(String, String, String)> = existing
         .iter()
         .filter(|i| i.kind == Kind::Password)
@@ -576,11 +569,8 @@ pub(crate) fn merge_items(existing: &mut Vec<Item>, incoming: Vec<PortItem>, bas
             }
         }
     }
-    if existing.len() + to_add.len() > MAX_VAULT_ENTRIES {
-        return Err("import-too-many".into());
-    }
     existing.extend(to_add);
-    Ok(summary)
+    summary
 }
 
 #[cfg(test)]
@@ -605,6 +595,11 @@ mod tests {
 
     fn hex(bytes: &[u8]) -> String {
         bytes.iter().map(|b| format!("{b:02x}")).collect()
+    }
+
+    fn parsed(text: &str) -> ParsedImport {
+        let ParseOutcome::Parsed(import) = parse_import(text, None).unwrap() else { panic!("asked for a passphrase") };
+        import
     }
 
     #[test]
@@ -694,7 +689,64 @@ mod tests {
     }
 
     #[test]
-    fn merge_deduplicates_generates_unique_ids_and_enforces_entry_limit() {
+    fn a_vault_of_more_than_2000_entries_comes_back_from_its_backup() {
+        let items: Vec<Item> = (0..=MAX_VAULT_ENTRIES).map(|i| pw(&i.to_string(), &format!("Site {i}"), "u", "p")).collect();
+        let enc = encrypt_backup_with_iterations(&items, "12-char-pass", 10_000).unwrap();
+        let mut vault = Vec::new();
+        merge_items(&mut vault, decrypt_backup(&enc, "12-char-pass").unwrap().entries, 1, 1);
+        assert_eq!(vault.len(), items.len());
+        // A file from another app keeps its limit.
+        let csv = format!("name,password\n{}", "Site,pw\n".repeat(items.len()));
+        assert_eq!(parse_import(&csv, None).unwrap_err(), "import-too-many");
+    }
+
+    #[test]
+    fn a_link_inside_a_note_does_not_turn_a_csv_into_a_list_of_links() {
+        let csv = "name,url,username,password,note\n\
+            A,https://a.ex,alice,pw1,\"Codes:\notpauth://totp/A:alice?secret=JBSWY3DPEHPK3PXP\nkeep\"\n\
+            B,https://b.ex,bob,pw2,\n";
+        assert_eq!(parsed(csv).entries.iter().map(|e| e.secret.as_str()).collect::<Vec<_>>(), ["pw1", "pw2"]);
+        let links = parsed("otpauth://totp/A:alice?secret=JBSWY3DPEHPK3PXP\notpauth://totp/B?secret=HXDMVJECJJWSRB3H\n");
+        assert_eq!(links.entries.iter().map(|e| (e.kind, e.name.as_str())).collect::<Vec<_>>(), [(Kind::Totp, "A"), (Kind::Totp, "B")]);
+    }
+
+    #[test]
+    fn with_both_columns_a_login_takes_the_username_or_else_the_email() {
+        let csv = "name,url,email,username,password\n\
+            A,https://a.ex,,alice,pw\n\
+            B,https://b.ex,bob@b.ex,,pw\n\
+            C,https://c.ex,carol@c.ex,carol,pw\n";
+        assert_eq!(parsed(csv).entries.iter().map(|e| e.username.as_str()).collect::<Vec<_>>(), ["alice", "bob@b.ex", "carol"]);
+    }
+
+    #[test]
+    fn a_file_nothing_can_be_taken_from_says_how_many_entries_were_left_out() {
+        for (file, left_out) in [
+            (r#"{"db":{"entries":[{"type":"hotp","name":"h","issuer":"H","info":{"secret":"JBSWY3DPEHPK3PXP"}}]}}"#, 1),
+            (r#"{"items":[{"type":2,"name":"Note"},{"type":3,"name":"Card"}]}"#, 2),
+            ("Account,Login Name,Password\nA,alice,pw1\nB,bob,pw2\n", 2),
+            ("otpauth://hotp/H?secret=JBSWY3DPEHPK3PXP\n", 1),
+        ] {
+            let import = parsed(file);
+            assert_eq!((import.entries.len(), import.not_imported), (0, left_out), "{file}");
+        }
+        let backup = encrypt_backup_with_iterations(&[pw("1", "", "nameless", "pw")], "12-char-pass", 10_000).unwrap();
+        assert_eq!(decrypt_backup(&backup, "12-char-pass").unwrap().not_imported, 1);
+        assert_eq!(parse_import(r#"{"items":[]}"#, None).unwrap_err(), "import-empty");
+    }
+
+    #[test]
+    fn a_csv_with_a_quote_that_never_closes_is_refused() {
+        let csv = "name,url,username,password\n\
+            A,https://a.ex,alice,pw1\n\
+            B,https://b.ex,bob,\"pw2\n\
+            C,https://c.ex,carol,pw3\n\
+            D,https://d.ex,dave,pw4\n";
+        assert_eq!(parse_import(csv, None).unwrap_err(), "import-format");
+    }
+
+    #[test]
+    fn merge_deduplicates_and_generates_unique_ids_however_large_the_vault() {
         let mut existing = vec![
             pw("e1", "GitHub", "alice", "pw1"),
             totp_item("e2", "GitHub", "alice", "JBSWY3DPEHPK3PXP"),
@@ -705,16 +757,16 @@ mod tests {
             PortItem { kind: Kind::Totp, name: "GitHub Copy".into(), username: "alice".into(), secret: "JBSWY3DPEHPK3PXP".into(), otp: Otp::default() },
             PortItem { kind: Kind::Totp, name: "GitLab".into(), username: "alice".into(), secret: "HXDMVJECJJWSRB3HWIZR4IFUGFTMXBOZ".into(), otp: Otp::default() },
         ];
-        let summary = merge_items(&mut existing, incoming, 12345, 999).unwrap();
+        let summary = merge_items(&mut existing, incoming, 12345, 999);
         assert_eq!(summary, MergeSummary { added_passwords: 1, added_totp: 1, skipped: 2 });
         assert_eq!(existing.len(), 4);
         assert_ne!(existing[2].id, existing[3].id);
 
-        // Over-limit import fails without mutating `existing`.
-        let too_many: Vec<PortItem> = (0..MAX_VAULT_ENTRIES)
+        // The limit is for a file: the vault itself goes past it.
+        let many: Vec<PortItem> = (0..MAX_VAULT_ENTRIES)
             .map(|i| PortItem { kind: Kind::Password, name: format!("Site {i}"), username: "u".into(), secret: "p".into(), otp: Otp::default() })
             .collect();
-        assert_eq!(merge_items(&mut existing, too_many, 99, 1000).unwrap_err(), "import-too-many");
-        assert_eq!(existing.len(), 4);
+        merge_items(&mut existing, many, 99, 1000);
+        assert_eq!(existing.len(), 4 + MAX_VAULT_ENTRIES);
     }
 }

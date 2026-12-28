@@ -156,12 +156,18 @@ pub(crate) fn net_error(e: reqwest::Error) -> String {
 
 /// Temp file, flushed to disk, then renamed: a crash or a power cut leaves the old file whole.
 pub(crate) fn write_atomic(path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+    write_through(&path.with_extension("tmp"), path, bytes)
+}
+
+/// `write_atomic` through a temp file the caller names. It is deleted again if the write fails.
+pub(crate) fn write_through(tmp: &std::path::Path, path: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     use std::io::Write;
-    let tmp = path.with_extension("tmp");
-    let mut file = std::fs::File::create(&tmp)?;
-    file.write_all(bytes)?;
-    file.sync_all()?;
-    std::fs::rename(&tmp, path)
+    let mut file = std::fs::File::create(tmp)?;
+    let done = file.write_all(bytes).and_then(|()| file.sync_all()).and_then(|()| std::fs::rename(tmp, path));
+    if done.is_err() {
+        let _ = std::fs::remove_file(tmp);
+    }
+    done
 }
 
 /// Crest's windows only ever show its own pages: a dropped link or a script must not navigate one elsewhere, above all
