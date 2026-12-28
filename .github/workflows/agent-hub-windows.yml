@@ -3,12 +3,18 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['src/**', 'src-tauri/**', '.github/workflows/agent-hub-windows.yml']
+    paths: ['src/**', 'src-tauri/**', 'package*.json', '.github/workflows/agent-hub-windows.yml']
 permissions:
   contents: read
+concurrency:
+  group: agent-hub-windows-release
+  cancel-in-progress: true
 jobs:
   windows:
+    if: github.ref == 'refs/heads/main'
     runs-on: windows-latest
+    env:
+      HUB_VERSION: 1.5.${{ github.run_number }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -28,14 +34,68 @@ jobs:
       - name: Test adapters
         working-directory: src-tauri/agent-hub
         run: python -m unittest discover -s tests -q
+      - name: Check frontend before native build
+        run: npm run build
+      - name: Test release selection
+        run: node --test src/lib/agentHubRelease.test.ts
+      - name: Set release version and assert per-user mode
+        shell: python
+        run: |
+          import json, os, pathlib
+          p = pathlib.Path("src-tauri/tauri.conf.json")
+          d = json.loads(p.read_text(encoding="utf-8"))
+          d["version"] = os.environ["HUB_VERSION"]
+          assert d["bundle"]["windows"]["nsis"]["installMode"] == "currentUser"
+          assert d["bundle"]["windows"]["webviewInstallMode"]["type"] == "skip"
+          p.write_text(json.dumps(d, indent=2) + "\n", encoding="utf-8")
       - name: Build notifier
         working-directory: src-tauri
         run: cargo build --release --bin crest-notify --target x86_64-pc-windows-msvc
       - name: Build installer
         run: npm run tauri build -- --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Prepare installer and checksum
+        shell: python
+        run: |
+          import hashlib, os, pathlib, shutil
+          files = list(pathlib.Path("src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis").glob("*setup.exe"))
+          assert len(files) == 1, files
+          dist = pathlib.Path("release-output")
+          dist.mkdir(exist_ok=True)
+          target = dist / ("Crest-Agent-Hub-" + os.environ["HUB_VERSION"] + "-x64-setup.exe")
+          shutil.copy2(files[0], target)
+          (dist / "SHA256SUMS").write_text(hashlib.file_digest(target.open("rb"),"sha256").hexdigest() + "  " + target.name + "\n", encoding="utf-8")
       - name: Upload installer
         uses: actions/upload-artifact@v4
         with:
           name: Crest-Agent-Hub-Windows-x64
-          path: src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*setup.exe
+          path: release-output/
           if-no-files-found: error
+  publish:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      HUB_VERSION: 1.5.${{ github.run_number }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Crest-Agent-Hub-Windows-x64
+          path: release-output
+      - name: Publish public release only after successful build
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="v$HUB_VERSION"
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [ "$head" != "$GITHUB_SHA" ]; then
+            echo "Main moved; refusing to publish a superseded build."
+            exit 0
+          fi
+          if gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; preserving the original assets."
+            exit 0
+          fi
+          (cd release-output && sha256sum -c SHA256SUMS)
+          gh release create "$tag" -R "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "Crest Agent Hub $HUB_VERSION" --latest --notes "Windows x64, current-user installer. Existing WebView2 required. Unsigned executable; follow your workplace policy. Source: https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA (GPL-3.0). Verify SHA256SUMS before installation." release-output/*

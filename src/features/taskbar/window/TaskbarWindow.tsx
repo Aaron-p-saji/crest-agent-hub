@@ -659,7 +659,7 @@ export function TaskbarWindow() {
         {...item("widgets-more", t(n === 1 ? "{n} weiteres Widget" : "{n} weitere Widgets", { n }))}
         kind="widgets-more"
         tile={tile()}
-        width={tool === "agents" && (hc.working || hc.waiting) ? 78 : tiles ? undefined : trayIcon(size) + 16}
+        width={tiles ? undefined : trayIcon(size) + 16}
         expanded={open?.content.kind === "widgets"}
         onClick={(e) => {
           setError(null);
@@ -884,7 +884,7 @@ export function TaskbarWindow() {
           kind={id}
           tile={free ? undefined : tile()}
           // A tray icon's slot, as the tray draws it.
-          width={tiles ? undefined : trayIcon(size) + 16}
+          width={tool === "agents" && (hc.working || hc.waiting) ? 78 : tiles ? undefined : trayIcon(size) + 16}
           // Only a tool the panel shows says whether it is open; one the notch opens leaves the bar's panel closed.
           expanded={opensInBar({ kind: "tool", tool }) ? open?.content.kind === "tool" && open.content.tool === tool : undefined}
           onClick={(e) => {

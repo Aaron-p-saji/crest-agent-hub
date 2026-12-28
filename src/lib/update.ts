@@ -7,9 +7,8 @@ import { isLinux, isNative } from "../platform/native";
 import { countCheck } from "./dailyCount";
 
 /*
- * Updates: check (anonymously, only the latest.json of the newest GitHub release), show the
- * version, download + install only on click. Signed: the app only installs updates with a
- * valid signature (key in tauri.conf.json → plugins.updater.pubkey).
+ * Updates: check (anonymously, only public metadata of the newest GitHub release), show the
+ * version and open the verified GitHub release page only on click. Unsigned binaries are not installed silently.
  */
 
 type Phase = "idle" | "checking" | "current" | "available" | "downloading" | "error";
@@ -67,7 +66,7 @@ export async function installUpdate() {
   }
 }
 
-/** A new version shows within hours; each check is one latest.json of a few KB, so this costs next to nothing. */
+/** A new version shows within hours; each check is a small public release metadata request, so this costs next to nothing. */
 const EVERY = 4 * 60 * 60 * 1000;
 
 /** On start (slightly delayed to keep startup fast) and every 4 hours after that, if allowed. */

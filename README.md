@@ -1,3 +1,5 @@
+> **Crest Agent Hub fork (Windows x64):** [Public installer releases](https://github.com/Aaron-p-saji/crest-agent-hub/releases/latest) · [Agent Hub setup and support](AGENT-HUB.md). The original Crest project information below is retained for attribution. Use this fork's installer rather than the upstream download for Agent Hub.
+
 <p align="center">
   <img src="assets/logo/crest-icon.svg" alt="Crest logo" width="112" height="112" />
 </p>
