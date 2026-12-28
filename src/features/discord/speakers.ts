@@ -62,7 +62,7 @@ export function speakerView(
   }
 
   const extras: ExtraHold[] = [];
-  if (!side && slots.some(Boolean)) {
+  if (!side && slots.every(Boolean)) {
     for (const m of waiting) {
       extras.push({ id: m.id, until: null });
     }

@@ -82,7 +82,7 @@ test("discordEqualizer turns gray in push-to-talk when idle and green when you s
 
 test("overflow badge holds each extra speaker for two seconds and clears when they mute, leave or take a slot", () => {
   const c = member("c", true, 3), d = member("d", true, 4);
-  const crowd = view([a, b, c, d], 0);
+  const crowd = view([a, b, c, d], 0, view([a, b]));
   assert.equal(crowd.extra, 2);
   assert.equal(crowd.next, null);
   // Pausing c keeps +2 for two seconds and schedules its expiry.
@@ -111,6 +111,16 @@ test("overflow badge holds each extra speaker for two seconds and clears when th
   const promoted = view([quiet(a), b, c], 2050, waiting);
   assert.deepEqual(ids(promoted), ["c", "b"]);
   assert.equal(promoted.extra, 0);
+});
+
+test("the badge counts only while both faces are taken: a quiet extra goes as a place empties", () => {
+  const c = member("c", true, 1500);
+  const talked = view([quiet(a), b, c], 1500, view([quiet(a), b], 1000, view([a, b])));
+  const held = view([quiet(a), b, quiet(c)], 2500, talked);
+  assert.equal(held.extra, 1);
+  const freed = view([quiet(a), b, quiet(c)], 3000, held);
+  assert.deepEqual(ids(freed), [null, "b"]);
+  assert.equal(freed.extra, 0);
 });
 
 test("discordPartWidth reserves two faces and measures the badge on eights", () => {
