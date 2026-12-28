@@ -600,7 +600,8 @@ function Month(p: { events: CalendarEvent[]; colors: Map<string, string>; now: n
           </span>
         ))}
       </div>
-      <div className="grid grid-cols-7">
+      {/* The rows give way when the panel is low, or the last one would run into the line below. */}
+      <div className="grid min-h-0 grid-cols-7 grid-rows-[repeat(6,minmax(0,26px))]">
         {cells.map((c) => {
           const isToday = c.day === today;
           const isPicked = c.day === p.picked;
@@ -611,7 +612,7 @@ function Month(p: { events: CalendarEvent[]; colors: Map<string, string>; now: n
               onClick={() => p.onPick(c.day)}
               aria-label={new Date(c.day).toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })}
               aria-pressed={isPicked}
-              className={`pressable flex h-[26px] flex-col items-center justify-center rounded-[8px] ${isPicked ? "bg-secondary-container" : "hover:bg-fill-1"}`}
+              className={`pressable flex flex-col items-center justify-center rounded-[8px] ${isPicked ? "bg-secondary-container" : "hover:bg-fill-1"}`}
             >
               <span
                 className={`tabular flex size-[17px] items-center justify-center rounded-full text-caption leading-none ${
