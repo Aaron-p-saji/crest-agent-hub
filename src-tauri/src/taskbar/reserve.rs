@@ -165,7 +165,11 @@ impl Appbars {
     /// the call is in progress (its broadcast can come inside it) then reads the strip with the new work area, not the old one.
     fn publish(&self, key: &str, strip: Option<RECT>) {
         let mut strips = self.lock();
-        strips.retain(|(l, _)| l != key);
+        // The notch's set keeps the strip before it too until `keep` ends: a bar placed before Windows has moved the work area is
+        // given back the one it still ends at (notch_strip.rs `give_back`), instead of standing that strip off its edge.
+        if !self.from_edge {
+            strips.retain(|(l, _)| l != key);
+        }
         strips.extend(strip.map(|s| (key.to_owned(), s)));
     }
 }
@@ -203,6 +207,12 @@ pub(crate) fn reposition() -> bool {
 /// The monitor of every bar there is, whether it reserves a strip or not.
 pub(crate) fn bar_monitors() -> Vec<RECT> {
     screens::all().into_iter().filter_map(|(_, hwnd)| display::monitor_rect(HMONITOR(tasks::monitor_of(HWND(hwnd as _)) as _)).map(|(m, _)| m)).collect()
+}
+
+/// Whether the bars keep the padding off their edge (notch_strip.rs `wants`): they reserve a strip there (docked, or Keep room for
+/// the bar on), or hide automatically and leave the whole edge to the windows.
+pub(crate) fn keeps_edge() -> bool {
+    WISH.lock().unwrap_or_else(|e| e.into_inner()).0 || front::auto_hide()
 }
 
 /// The flags a reconcile runs with: `flags` and what an earlier one still `owed`. And what it owes after: an Explorer restart's
@@ -593,6 +603,7 @@ pub fn taskbar_reserve_reachable() -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::notch_strip;
 
     #[test]
     fn only_a_docked_bar_without_auto_hide_reserves_and_only_through_explorer() {
@@ -670,6 +681,27 @@ mod tests {
         assert_eq!(strip_for(r(0, -1080, 1920, 0), 44, Edge::Top), r(0, -1080, 1920, -1036)); // a monitor above the primary
         assert_eq!(settle(r(64, 0, 1920, 44), 44, Edge::Top), r(64, 0, 1920, 44)); // narrowed by a side appbar
         assert_eq!(settle(r(0, 48, 1920, 200), 44, Edge::Top), r(0, 48, 1920, 92)); // under another top appbar: Windows' top, the bar's height
+    }
+
+    #[test]
+    fn a_notch_strip_that_changes_is_given_back_where_it_was_and_where_it_goes() {
+        let r = |left, top, right, bottom| RECT { left, top, right, bottom };
+        let monitor = r(0, 0, 1920, 1080);
+        let (old, new) = (r(0, 1068, 1920, 1080), r(0, 1060, 1920, 1080)); // the padding from 12 to 20 px, under a floating bar
+        let notch = Appbars::new(true, || {});
+        notch.publish("bottom", Some(old));
+        notch.publish("bottom", Some(new));
+        // A bar placed now, before or after Windows moves the work area, stands on the screen's edge either way.
+        assert_eq!(notch_strip::give_back(monitor, r(0, 0, 1920, 1068), &notch.strips()), monitor);
+        assert_eq!(notch_strip::give_back(monitor, r(0, 0, 1920, 1060), &notch.strips()), monitor);
+        // The same while it goes for good.
+        notch.publish("bottom", None);
+        assert_eq!(notch_strip::give_back(monitor, r(0, 0, 1920, 1060), &notch.strips()), monitor);
+        // A reserving bar stands on one strip, the last.
+        let bars = Appbars::new(false, || {});
+        bars.publish("taskbar", Some(old));
+        bars.publish("taskbar", Some(new));
+        assert_eq!(bars.strips(), vec![new]);
     }
 
     /// `Held::place` with a Windows that sets `windows(asked)`: whether `ABM_SETPOS` was called, and whether the bar stopped.

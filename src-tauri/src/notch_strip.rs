@@ -5,12 +5,12 @@
 //!
 //! For the notch, the page says which monitors keep one and how far the closed surface reaches in from the edge, in its CSS px
 //! (src/notch/room.ts); here that becomes physical px at each monitor's DPI with the panel scale and Text size (`wants`). Outer
-//! padding adds 0–24 px (scaled by each monitor's DPI only) on all four edges that do not already have a bar or notch strip.
+//! padding adds 0 to 24 px (scaled by each monitor's DPI only) on all four edges that do not already have a bar or notch strip.
 //! Windows puts each strip past the appbars already on that edge (Windows' taskbar), and it ends where the notch or padding ends
 //! (reserve.rs `edge_band`); where those already reach as far, no strip is kept, never an empty one. Where one of Crest's bars
-//! stands on an edge of a monitor, no strip is kept there, whether the bar reserves or floats: two appbars on one edge stack in
-//! the order they registered and answer each other, a floating bar hangs from the work area's edge, and an auto-hidden bar stops
-//! sliding if that edge is reserved.
+//! stands on an edge of a monitor, the notch keeps no strip there. The padding stays under a bar that only floats, and leaves the
+//! edge to one that reserves it or hides automatically (reserve.rs `keeps_edge`): two appbars on one edge stack in the order they
+//! registered and answer each other, and a hidden bar gives windows the whole edge.
 //! The page and non-reserving bars read monitors with these strips given back (`with_own`), so neither shifts inward.
 //!
 //! An appbar never keeps a full-screen window off: games and F11 cover the strip, and ABN_FULLSCREENAPP is left alone. Turning the
@@ -150,7 +150,7 @@ pub(crate) fn shutdown() {
 }
 
 /// A monitor's work area (physical px) with the notch's own strips on that monitor given back, for the page (display.rs
-/// `display_monitors`).
+/// `display_monitors`) and the bars (bar.rs `put`, front.rs `monitors`).
 pub(crate) fn with_own(monitor: RECT, work: RECT) -> RECT {
     give_back(monitor, work, &NOTCH.strips())
 }
@@ -216,13 +216,12 @@ fn reconcile(flags: usize) -> bool {
             explorer::give_back_notch_locked();
         }
         let wish = WISH.lock().unwrap_or_else(|e| e.into_inner()).clone();
-        // Every bar on its edge, reserving or not: a floating bar is placed from the work area's edge, and an auto-hidden bar
-        // stops sliding if that edge is reserved (front.rs `stays_up`).
+        // Every bar on its edge, reserving or not: the notch's strip steps aside for each, the padding for some (`keeps_edge`).
         let bar_edge = if bar::top() { Edge::Top } else { Edge::Bottom };
         let bars = reserve::bar_monitors();
         let own_keyed = NOTCH.keyed_strips();
         let own: Vec<RECT> = own_keyed.iter().map(|&(_, r)| r).collect();
-        let mut wanted = wants(&wish.strips, &monitors(), wish.zoom * crate::text_scale::get(), wish.top, wish.padding, bar_edge, &bars, &own);
+        let mut wanted = wants(&wish.strips, &monitors(), wish.zoom * crate::text_scale::get(), wish.top, wish.padding, bar_edge, reserve::keeps_edge(), &bars, &own);
         if reachable {
             let bar_strips = reserve::strips();
             let (omit, reposition) =
@@ -246,6 +245,8 @@ pub(crate) struct Screen {
     name: String,
     monitor: RECT,
     work: RECT,
+    /// `work` with the strips given back (`with_own`), which places the notch and the bars: a strip can change and leave `work` as it is.
+    own_off: RECT,
     dpi: u32,
 }
 
@@ -257,7 +258,7 @@ pub(crate) fn monitors() -> Vec<Screen> {
             let (monitor, work) = crate::display::monitor_rect(m.handle)?;
             let mut dpi = (96, 96);
             let _ = unsafe { GetDpiForMonitor(m.handle, MDT_EFFECTIVE_DPI, &mut dpi.0, &mut dpi.1) };
-            Some(Screen { name: m.name, monitor, work, dpi: dpi.0 })
+            Some(Screen { name: m.name, monitor, work, own_off: with_own(monitor, work), dpi: dpi.0 })
         })
         .collect()
 }
@@ -288,9 +289,10 @@ pub(crate) fn yield_keys(own: &[(String, RECT)], bar_strips: &[RECT]) -> Vec<Str
 }
 
 /// The strips wanted across `present`: top and bottom before left and right so horizontal strips register ahead of side strips.
-/// An edge with one of Crest's bars (`bar_edge` on `bar_monitors`) gets no strip; an edge with a notch strip keeps only that
-/// strip (`zoom` includes panel scale and Text size); remaining edges use `padding` scaled by each monitor's DPI only. No strip
-/// is kept where existing appbars (work area with `own` strips given back) already reach as far.
+/// An edge with one of Crest's bars (`bar_edge` on `bar_monitors`) gets no notch strip, and no padding either while the bars keep
+/// it (`bar_keeps`); an edge with a notch strip keeps only that strip (`zoom` includes panel scale and Text size); remaining edges
+/// use `padding` scaled by each monitor's DPI only. No strip is kept where existing appbars (work area with `own` strips given
+/// back) already reach as far.
 pub(crate) fn wants(
     wish: &[(String, f64)],
     present: &[Screen],
@@ -298,6 +300,7 @@ pub(crate) fn wants(
     top: bool,
     padding: f64,
     bar_edge: Edge,
+    bar_keeps: bool,
     bar_monitors: &[RECT],
     own: &[RECT],
 ) -> Vec<Want> {
@@ -307,10 +310,11 @@ pub(crate) fn wants(
         let work = give_back(s.monitor, s.work, own);
         let has_bar = bar_monitors.contains(&s.monitor);
         for edge in [Edge::Top, Edge::Bottom, Edge::Left, Edge::Right] {
-            if edge == bar_edge && has_bar {
+            let on_bar = edge == bar_edge && has_bar;
+            if on_bar && bar_keeps {
                 continue;
             }
-            let notch_band = if edge == notch_edge {
+            let notch_band = if edge == notch_edge && !on_bar {
                 wish.iter().find(|(name, _)| *name == s.name).map_or(0, |(_, reach)| reserve::band_px(reach * zoom, s.dpi))
             } else {
                 0
@@ -330,7 +334,10 @@ pub(crate) fn wants(
             }
             .max(0);
             if band > taken {
-                out.push(Want { key: strip_key(&s.name, edge), monitor: s.monitor, band, edge });
+                // Without padding a monitor keeps one strip, under one key on either edge: the notch moving to the opposite edge
+                // takes its registration along (reserve.rs `keep`), so maximized windows resize once.
+                let key = strip_key(&s.name, if padding > 0.0 { edge } else { Edge::Top });
+                out.push(Want { key, monitor: s.monitor, band, edge });
             }
         }
     }
@@ -378,7 +385,7 @@ mod tests {
     const BELOW: RECT = r(0, 2160, 1920, 3240);
 
     fn screen(name: &str, monitor: RECT, work: RECT, dpi: u32) -> Screen {
-        Screen { name: name.to_owned(), monitor, work, dpi }
+        Screen { name: name.to_owned(), monitor, work, own_off: work, dpi }
     }
 
     /// Windows' taskbar at the bottom of each.
@@ -412,49 +419,52 @@ mod tests {
         assert!(changed(screen(r"\\.\DISPLAY2", r(3840, 0, 6400, 1440), work, 96)), "another resolution");
         assert!(changed(screen(r"\\.\DISPLAY2", RIGHT, RIGHT, 96)), "its taskbar went");
         assert!(changed(screen(r"\\.\DISPLAY2", RIGHT, work, 144)), "rescaled");
+        assert!(changed(Screen { own_off: RIGHT, ..screen(r"\\.\DISPLAY2", RIGHT, work, 96) }), "one of Crest's strips changed under the same work area");
         assert!(present() != present()[..1], "unplugged");
     }
 
     #[test]
     fn each_monitor_keeps_the_notchs_reach_at_its_own_dpi() {
         let wish = asked(&[(r"\\.\DISPLAY1", 30.0), (r"\\.\DISPLAY2", 30.0)]);
-        let wanted = wants(&wish, &present(), 1.0, true, 0.0, Edge::Bottom, &[], &[]);
+        let wanted = wants(&wish, &present(), 1.0, true, 0.0, Edge::Bottom, true, &[], &[]);
         assert_eq!(bands(&wanted), vec![(r"\\.\DISPLAY1:top", 60), (r"\\.\DISPLAY2:top", 30)]); // 200 % and 100 %
         assert_eq!(wanted[1].monitor, RIGHT);
         // the panel scale and Text size grow the notch, and the strip with it
-        assert_eq!(bands(&wants(&wish[..1], &present(), 1.25, true, 0.0, Edge::Bottom, &[], &[])), vec![(r"\\.\DISPLAY1:top", 75)]);
+        assert_eq!(bands(&wants(&wish[..1], &present(), 1.25, true, 0.0, Edge::Bottom, true, &[], &[])), vec![(r"\\.\DISPLAY1:top", 75)]);
     }
 
     #[test]
     fn a_monitor_not_present_or_a_notch_reaching_nowhere_keeps_nothing() {
         let wish = asked(&[(r"\\.\DISPLAY3", 30.0), (r"\\.\DISPLAY2", 0.2)]);
-        assert!(wants(&wish, &present(), 1.0, true, 0.0, Edge::Bottom, &[], &[]).is_empty()); // unplugged; and 0.2 px rounds to nothing
+        assert!(wants(&wish, &present(), 1.0, true, 0.0, Edge::Bottom, true, &[], &[]).is_empty()); // unplugged; and 0.2 px rounds to nothing
     }
 
     #[test]
     fn a_monitor_with_crests_bar_on_the_notchs_edge_keeps_no_notch_strip_whether_the_bar_reserves_or_not() {
         let wish = asked(&[(r"\\.\DISPLAY1", 35.0), (r"\\.\DISPLAY2", 35.0)]);
         // the right monitor's bar on top, docked or floating: its monitor counts, not its strip
-        assert_eq!(bands(&wants(&wish, &present(), 1.0, true, 0.0, Edge::Top, &[RIGHT], &[])), vec![(r"\\.\DISPLAY1:top", 70)]);
+        for keeps in [true, false] {
+            assert_eq!(bands(&wants(&wish, &present(), 1.0, true, 0.0, Edge::Top, keeps, &[RIGHT], &[])), vec![(r"\\.\DISPLAY1:top", 70)]);
+        }
     }
 
     #[test]
     fn no_strip_where_windows_taskbar_already_reaches_past_the_notch() {
         // a notch hanging from the screen's edge over a 96 px bottom taskbar, reaching 40 px (80 at 200 %) up
         let wish = asked(&[(r"\\.\DISPLAY1", 40.0)]);
-        assert!(wants(&wish, &present(), 1.0, false, 0.0, Edge::Top, &[], &[]).is_empty());
+        assert!(wants(&wish, &present(), 1.0, false, 0.0, Edge::Top, true, &[], &[]).is_empty());
         // reaching past it, it keeps its strip
-        assert_eq!(bands(&wants(&wish, &present(), 1.5, false, 0.0, Edge::Top, &[], &[])), vec![(r"\\.\DISPLAY1:bottom", 120)]);
+        assert_eq!(edges_and_bands(&wants(&wish, &present(), 1.5, false, 0.0, Edge::Top, true, &[], &[])), vec![(r"\\.\DISPLAY1:top", Edge::Bottom, 120)]);
         // its own strip does not count as already taken
         let own = [r(0, 0, 3840, 60)];
         let held = [screen(r"\\.\DISPLAY1", PRIMARY, r(0, 60, 3840, 2064), 192)];
-        assert_eq!(bands(&wants(&asked(&[(r"\\.\DISPLAY1", 30.0)]), &held, 1.0, true, 0.0, Edge::Bottom, &[], &own)), vec![(r"\\.\DISPLAY1:top", 60)]);
+        assert_eq!(bands(&wants(&asked(&[(r"\\.\DISPLAY1", 30.0)]), &held, 1.0, true, 0.0, Edge::Bottom, true, &[], &own)), vec![(r"\\.\DISPLAY1:top", 60)]);
     }
 
     #[test]
     fn padding_scales_per_monitor_and_skips_windows_visible_taskbar() {
         // Windows taskbar visible at bottom: top, left and right padded (200 % on DISPLAY1, 100 % on DISPLAY2).
-        let wanted = wants(&[], &present(), 1.5, true, 12.0, Edge::Bottom, &[], &[]);
+        let wanted = wants(&[], &present(), 1.5, true, 12.0, Edge::Bottom, true, &[], &[]);
         assert_eq!(
             edges_and_bands(&wanted),
             vec![
@@ -469,7 +479,7 @@ mod tests {
         // Auto-hidden Windows taskbar: all four edges padded, top and bottom ahead of left and right.
         let bare = [screen(r"\\.\DISPLAY2", RIGHT, RIGHT, 96)];
         assert_eq!(
-            edges_and_bands(&wants(&[], &bare, 1.0, true, 10.0, Edge::Bottom, &[], &[])),
+            edges_and_bands(&wants(&[], &bare, 1.0, true, 10.0, Edge::Bottom, true, &[], &[])),
             vec![
                 (r"\\.\DISPLAY2:top", Edge::Top, 10),
                 (r"\\.\DISPLAY2:bottom", Edge::Bottom, 10),
@@ -484,7 +494,7 @@ mod tests {
         let screens = [screen(r"\\.\DISPLAY1", PRIMARY, PRIMARY, 192), screen(r"\\.\DISPLAY2", RIGHT, RIGHT, 96)];
         let wish = asked(&[(r"\\.\DISPLAY1", 30.0)]);
         // Bar only on PRIMARY bottom: PRIMARY skips bottom and keeps notch strip (60 px) on top; DISPLAY2 gets all 4 edges.
-        let wanted = wants(&wish, &screens, 1.0, true, 12.0, Edge::Bottom, &[PRIMARY], &[]);
+        let wanted = wants(&wish, &screens, 1.0, true, 12.0, Edge::Bottom, true, &[PRIMARY], &[]);
         assert_eq!(
             edges_and_bands(&wanted),
             vec![
@@ -497,6 +507,38 @@ mod tests {
                 (r"\\.\DISPLAY2:right", Edge::Right, 12),
             ]
         );
+    }
+
+    #[test]
+    fn padding_goes_under_a_bar_that_only_floats() {
+        let screens = [screen(r"\\.\DISPLAY1", PRIMARY, PRIMARY, 192)];
+        let wish = asked(&[(r"\\.\DISPLAY1", 30.0)]);
+        // The bar at the bottom reserves nothing there: without the padding, windows would reach that edge alone.
+        let wanted = wants(&wish, &screens, 1.0, true, 12.0, Edge::Bottom, false, &[PRIMARY], &[]);
+        assert_eq!(
+            edges_and_bands(&wanted),
+            vec![
+                (r"\\.\DISPLAY1:top", Edge::Top, 60),
+                (r"\\.\DISPLAY1:bottom", Edge::Bottom, 24),
+                (r"\\.\DISPLAY1:left", Edge::Left, 24),
+                (r"\\.\DISPLAY1:right", Edge::Right, 24),
+            ]
+        );
+        // On the notch's edge: no notch strip beside the bar, as without padding, but the padding.
+        let wanted = wants(&wish, &screens, 1.0, true, 12.0, Edge::Top, false, &[PRIMARY], &[]);
+        assert_eq!(edges_and_bands(&wanted)[0], (r"\\.\DISPLAY1:top", Edge::Top, 24));
+    }
+
+    #[test]
+    fn the_notchs_strip_keeps_its_registration_on_the_opposite_edge_and_as_padding_comes() {
+        let screens = [screen(r"\\.\DISPLAY2", RIGHT, RIGHT, 96)];
+        let wish = asked(&[(r"\\.\DISPLAY2", 40.0)]);
+        let on = |top, padding| wants(&wish, &screens, 1.0, top, padding, Edge::Bottom, true, &[], &[]);
+        let (top, bottom) = (on(true, 0.0), on(false, 0.0));
+        assert_eq!((top[0].edge, bottom[0].edge), (Edge::Top, Edge::Bottom));
+        // The key is the registration (reserve.rs `keep`): another one would take the strip away and register it again.
+        assert_eq!(top[0].key, bottom[0].key);
+        assert_eq!(top[0].key, on(true, 12.0)[0].key);
     }
 
     #[test]
