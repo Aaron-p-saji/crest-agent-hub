@@ -1,3 +1,4 @@
+import { startHub } from "../../agents/hub";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { MotionConfig } from "motion/react";
@@ -29,6 +30,7 @@ import { loadTabs } from "./ToolPanel";
 
 // The colours and the font come from the theme variables.
 startThemes();
+startHub();
 startCrashLog();
 
 // A window, not a web page: no browser menu, except in text fields, and no reload or print.
@@ -115,3 +117,4 @@ void Promise.all([startLanguage(settings), pinIcons]).then(() => {
   addEventListener("pointerover", startAhead, { once: true });
   addEventListener("keydown", startAhead, { once: true });
 });
+

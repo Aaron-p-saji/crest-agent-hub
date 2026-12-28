@@ -119,6 +119,7 @@ export function pausedMusicVisibility(isPlaying: boolean, hide: HideWhenPaused):
  */
 export function partTool(part: string): string | null {
   switch (part) {
+    case "agentHub": return "agents";
     case "cover":
     case "lyric":
     case "title":
@@ -153,3 +154,4 @@ export function partTool(part: string): string | null {
       return null;
   }
 }
+

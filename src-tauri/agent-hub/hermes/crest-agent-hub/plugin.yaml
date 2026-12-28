@@ -1,0 +1,3 @@
+name: crest-agent-hub
+version: 0.1.0
+description: Local observer for human input and approval prompts.

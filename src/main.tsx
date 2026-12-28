@@ -49,11 +49,13 @@ import { language, startLanguage, t } from "./i18n";
 import { setTrayTexts } from "./platform/native";
 import { findOnScreenTab, preloadViews, whatsNewTab } from "./notch/tabs";
 import { nav } from "./notch/nav";
+import { startHub } from "./features/agents/hub";
 
 if (showcase) startShowcase();
 if (demo) startDemo();
 
 startDropListener();
+startHub(true);
 startFocusMode();
 startMonitorWatch();
 startSystemPolling();
@@ -179,3 +181,4 @@ void languageReady.then(() => {
   preloadTools();
   settings.subscribe(preloadTools);
 });
+

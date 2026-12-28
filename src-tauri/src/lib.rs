@@ -1,5 +1,6 @@
 mod accent;
 mod agents;
+mod agent_hub;
 pub mod ai;
 #[cfg(windows)]
 mod audio;
@@ -239,7 +240,7 @@ const TASKBAR_ALLOWED: &[&str] = &[
     "taskbar_jump_list", "taskbar_jump_open", "taskbar_recent", "taskbar_focus", "taskbar_recycle", "taskbar_recycle_do", "taskbar_window_menu", "taskbar_arrange",
     "taskbar_window_order", "taskbar_disks", "taskbar_disk_open", "taskbar_disk_scan", "taskbar_disk_scan_stop", "taskbar_eject",
     "taskbar_desktop_icons", "taskbar_desktop_icons_set", "taskbar_hotspot", "taskbar_hotspot_set", "taskbar_toggles", "taskbar_airplane_set", "taskbar_night_set", "taskbar_dnd_set",
-    "secret_has", "portfolio_fetch", "portfolio_record", "agents_list", "colour_pick",
+    "secret_has", "portfolio_fetch", "portfolio_record", "agents_list", "agent_hub_snapshot", "agent_hub_action", "agent_hub_setup", "colour_pick",
     "clipboard_list", "clipboard_copy", "clipboard_paste", "clipboard_preview", "clipboard_text", "clipboard_delete", "clipboard_clear",
     "clipboard_read", "clipboard_open_qr",
     "ai_chat", "ai_cancel", "launcher_apps", "launcher_add_file",
@@ -1063,6 +1064,10 @@ pub fn run() {
             wallpaper::wallpaper_pack_download,
             wallpaper::wallpaper_pack_remove,
             agents::agents_list,
+            agent_hub::agent_hub_snapshot,
+            agent_hub::agent_hub_start,
+            agent_hub::agent_hub_setup,
+            agent_hub::agent_hub_action,
             mic::mic_mute,
             sharing::sharing_hide,
             ];
@@ -1874,3 +1879,4 @@ mod tests {
         }
     }
 }
+

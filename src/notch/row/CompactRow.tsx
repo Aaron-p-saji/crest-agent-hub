@@ -1,3 +1,5 @@
+import { hub } from "../../features/agents/hub";
+import { HubCounts } from "../../features/agents/AgentHubView";
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
 import { AnimatePresence, motion, useMotionValue, useTransform } from "motion/react";
 import { content, fade, springs } from "../../design/motion";
@@ -80,6 +82,7 @@ function useRememberedLyric(np: { title?: string; artist?: string } | null, live
  */
 export function CompactRow({ room, scale, covered, onWidth }: { room: number; scale: number; covered: boolean; onWidth: (content: number) => void }) {
   useRowVisible();
+  const counts = hub.use();
   fontEpoch.use();
   // One subscription per part of the settings the row reads, so a change elsewhere (a slider in Settings) leaves it alone.
   const closed = settings.use((s) => s.closed), music = settings.use((s) => s.music), h12 = settings.use((s) => s.units.clock === "12"), speakers = settings.use((s) => s.discord.closedSpeakers);
@@ -122,6 +125,7 @@ export function CompactRow({ room, scale, covered, onWidth }: { room: number; sc
 
   const parts: { item: RowItem; draw: (p: PlacedPart) => ReactNode }[] = [];
   const fixed = (id: string, width: number, draw: () => ReactNode) => parts.push({ item: { id, kind: "fixed", width }, draw });
+  if (counts.working || counts.waiting) fixed("agentHub", 72, () => <HubCounts working={counts.working} waiting={counts.waiting}/>);
   if (np && shown.cover) fixed("cover", 20, () => <LiveArtwork artwork={np.artwork} />);
   // The eyes stand beside the cover, and are the first to make room (layout.ts DROP_ORDER); a sung line or music-only mode takes the row alone.
   if (closed.eyes && !lyricOnly && !musicOnly) fixed("eyes", EYES_WIDTH, () => <Eyes paused={covered} />);
@@ -237,3 +241,4 @@ function Slot({ x, width, tool, children }: { x: number; width: number; tool: st
     </motion.div>
   );
 }
+

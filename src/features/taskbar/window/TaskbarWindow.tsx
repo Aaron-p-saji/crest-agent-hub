@@ -1,3 +1,5 @@
+import { hub } from "../../agents/hub";
+import { HubCounts } from "../../agents/AgentHubView";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type Dispatch, type DragEvent, type MouseEventHandler, type RefObject, type SetStateAction } from "react";
 import { AnimatePresence, motion, useMotionValue, useReducedMotion } from "motion/react";
 import { DotsThree, SquaresFour } from "../../../ui/iconset";
@@ -104,6 +106,7 @@ const menuKind = (b: BarButton, shift: boolean) => (shift || b.folder ? shiftMen
  * off it, a click.
  */
 export function TaskbarWindow() {
+  const hc=hub.use();
   const s = settings.use();
   const { zones: saved, height, iconSize, pinned, shape, trayShown, combine, flashing, middleClick, windowCount, wheelVolume, marks, startIcon } = s.taskbar;
   // The site's demo lays the bar over its own page and keeps the bottom.
@@ -656,7 +659,7 @@ export function TaskbarWindow() {
         {...item("widgets-more", t(n === 1 ? "{n} weiteres Widget" : "{n} weitere Widgets", { n }))}
         kind="widgets-more"
         tile={tile()}
-        width={tiles ? undefined : trayIcon(size) + 16}
+        width={tool === "agents" && (hc.working || hc.waiting) ? 78 : tiles ? undefined : trayIcon(size) + 16}
         expanded={open?.content.kind === "widgets"}
         onClick={(e) => {
           setError(null);
@@ -894,7 +897,7 @@ export function TaskbarWindow() {
           // No menu of its own, as a widget: the Crest menu over the pointer.
           onContextMenu={(e) => setMenu({ kind: "crest", anchor: null, x: e.clientX, w: 0 })}
         >
-          <ToolGlyph tool={tool} size={trayIcon(size)} plus={look.look === "plus"} />
+          {tool === "agents" && (hc.working || hc.waiting) ? <HubCounts working={hc.working} waiting={hc.waiting}/> : <ToolGlyph tool={tool} size={trayIcon(size)} plus={look.look === "plus"} />}
         </Item>
       );
     }
@@ -1446,3 +1449,4 @@ function Badge({ text }: { text: string | null }) {
     </span>
   );
 }
+

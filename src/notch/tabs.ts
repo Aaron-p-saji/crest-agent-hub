@@ -125,7 +125,7 @@ export const tabs: NotchTab[] = ([
   { id: "colour", hue: "purple", label: "Farbe", icon: Eyedropper, size: { w: 620, h: 420 }, View: lazyView(() => import("../features/colour/ColourView").then((m) => m.ColourView)) },
   { id: "clocks", hue: "indigo", label: "Uhren", icon: GlobeHemisphereWest, size: { w: 620, h: 372 }, View: lazyView(() => import("../features/clocks/ClocksView").then((m) => m.ClocksView)) },
   { id: "teleprompter", hue: "amber", label: "Prompter", icon: Scroll, size: { w: 560, h: 340 }, View: lazyView(() => import("../features/teleprompter/TeleprompterView").then((m) => m.TeleprompterView)) },
-  { id: "agents", hue: "indigo", label: "Agents", icon: Robot, size: { w: 560, h: 320 }, View: lazyView(() => import("../features/agents/AgentsView").then((m) => m.AgentsView)) },
+  { id: "agents", hue: "indigo", label: "Agents", icon: Robot, size: { w: 540, h: 270 }, View: lazyView(() => import("../features/agents/AgentHubView").then((m) => m.AgentHubView)) },
   { id: "calc", hue: "indigo", label: "Rechner", icon: Calculator, size: { w: 600, h: 320 }, View: lazyView(() => import("../features/calc/CalcView").then((m) => m.CalcView)) },
   { id: "screentime", hue: "purple", label: "Bildschirmzeit", icon: Hourglass, size: { w: 600, h: 340 }, View: lazyView(() => import("../features/screentime/ScreenTimeView").then((m) => m.ScreenTimeView)) },
   { id: "wallpapers", hue: "sky", label: "Hintergründe", icon: ImageSquare, size: { w: 620, h: 440 }, View: lazyView(() => import("../features/wallpapers/WallpapersView").then((m) => m.WallpapersView)) },
@@ -177,3 +177,4 @@ function preloadNext() {
   if (typeof requestIdleCallback === "function") requestIdleCallback(run);
   else setTimeout(run, 50);
 }
+

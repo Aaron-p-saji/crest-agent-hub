@@ -179,7 +179,7 @@ export const TASKBAR_DEFAULTS: TaskbarSettings = {
   hideMotion: "slide",
   windowAnimation: "off",
   magnify: true,
-  zones: { left: [], center: ["start", "apps"], right: ["weather", "tray", "status", "clock", "crest"] },
+  zones: { left: [], center: ["start", "apps"], right: ["tool:agents", "weather", "tray", "status", "clock", "crest"] },
   height: 44,
   iconSize: 24,
   widgetSize: 100,
@@ -1046,3 +1046,4 @@ export function movedOrder(ids: number[], from: number, at: number): number[] {
   rest.splice(at > from ? at - 1 : at, 0, ids[from]);
   return rest;
 }
+

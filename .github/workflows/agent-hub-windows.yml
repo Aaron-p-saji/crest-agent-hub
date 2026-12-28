@@ -1,0 +1,41 @@
+name: Agent Hub Windows installer
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['src/**', 'src-tauri/**', '.github/workflows/agent-hub-windows.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec
+        with:
+          toolchain: stable
+          targets: x86_64-pc-windows-msvc
+      - uses: swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - name: Test adapters
+        working-directory: src-tauri/agent-hub
+        run: python -m unittest discover -s tests -q
+      - name: Build notifier
+        working-directory: src-tauri
+        run: cargo build --release --bin crest-notify --target x86_64-pc-windows-msvc
+      - name: Build installer
+        run: npm run tauri build -- --target x86_64-pc-windows-msvc --bundles nsis
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: Crest-Agent-Hub-Windows-x64
+          path: src-tauri/target/x86_64-pc-windows-msvc/release/bundle/nsis/*setup.exe
+          if-no-files-found: error
