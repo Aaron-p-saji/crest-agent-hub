@@ -11,8 +11,12 @@ const buttons = (label: string) => view.match(/<(HeaderB|b)utton\b.*?<\/\1utton>
 test("a click on a button that deletes a note leaves the caret where it was, and Tab from the title skips the open note's", () => {
   const bins = buttons('t("Notiz löschen")');
   assert.equal(bins.length, 2);
-  for (const bin of bins) assert.match(bin, /onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/);
-  assert.match(bins.find((b) => b.includes("onClick={handleDeleteCurrent}"))!, /tabIndex=\{-1\}/);
+  for (const bin of bins) {
+    assert.match(bin, /onMouseDown=\{\(e\) => e\.preventDefault\(\)\}/);
+    // The second press of a double-click is not the answer to the bin's question.
+    assert.match(bin, /e\.detail (?:< 2 && handleDeleteCurrent\(\)|> 1\) return;)/);
+  }
+  assert.match(bins.find((b) => b.includes("handleDeleteCurrent()"))!, /tabIndex=\{-1\}/);
 });
 
 test("both New note buttons are off at the most notes there can be, or they would take the caret to the open note's title", () => {

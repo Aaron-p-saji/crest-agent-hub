@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { content, springs } from "../../design/motion";
 import { locale, t } from "../../i18n";
 import { HeaderActions, HeaderButton } from "../../notch/header";
-import { isMac } from "../../platform/native";
+import { isLinux, isMac, keyboardFocus } from "../../platform/native";
 import { settings } from "../../settings/store";
 import { ListBullets, ListChecks, ListNumbers, Plus, Trash, X } from "../../ui/iconset";
 import { useToolText } from "../window/panel";
@@ -59,6 +59,7 @@ export function NotesView() {
   }, [focusTitleId, editorId]);
 
   const handleCreate = () => {
+    if (isLinux) keyboardFocus(true); // The notch's window takes no keyboard there until it is asked to (Notch.tsx).
     if (!current) {
       titleRef.current?.focus();
       return;
@@ -107,6 +108,7 @@ export function NotesView() {
         items={ordered}
         activeId={current?.id ?? null}
         onSelect={(id) => {
+          if (isLinux) keyboardFocus(true);
           noteActions.select(id);
           // Another note's field takes the caret as it mounts; the open one's is already there.
           bodyRef.current?.focus();
@@ -146,7 +148,8 @@ export function NotesView() {
                 onMouseDown={(e) => e.preventDefault()}
                 aria-label={confirmDelete ? t("Löschen?") : t("Notiz löschen")}
                 title={confirmDelete ? t("Löschen?") : t("Notiz löschen")}
-                onClick={handleDeleteCurrent}
+                // The second press of a double-click confirms nothing.
+                onClick={(e) => e.detail < 2 && handleDeleteCurrent()}
                 className={`pressable flex h-6 shrink-0 items-center justify-center rounded-full text-caption transition-colors duration-150 outline-none ${
                   confirmDelete
                     ? "border border-red/25 bg-red/15 px-2.5 font-medium text-red hover:bg-red/25 focus-visible:ring-1 focus-visible:ring-red/50"
@@ -250,8 +253,11 @@ function NoteRow({ item, active, onSelect, onRemove }: { item: NoteItem; active:
         }`}
       >
         {active && <motion.span layoutId="active-note" className="absolute inset-0 rounded-[8px] bg-fill-2" transition={springs.snappy} />}
-        <span dir="auto" className={`relative w-full truncate pe-5 text-body font-medium ${title ? "" : "text-label-3"}`}>
-          {title || t("Ohne Titel")}
+        {/* The room for the x is the row's, not the title's: that reads the other way round when the two languages do. */}
+        <span className="relative w-full pe-5">
+          <span dir="auto" className={`block truncate text-body font-medium ${title ? "" : "text-label-3"}`}>
+            {title || t("Ohne Titel")}
+          </span>
         </span>
         {preview && (
           <span dir="auto" className="relative w-full truncate text-caption text-label-3">
@@ -266,12 +272,13 @@ function NoteRow({ item, active, onSelect, onRemove }: { item: NoteItem; active:
         aria-label={confirm ? t("Löschen?") : t("Notiz löschen")}
         onClick={(e) => {
           e.stopPropagation();
+          if (e.detail > 1) return;
           if (empty || confirm) onRemove();
           else setConfirm(true);
         }}
         className={`pressable absolute top-1.5 end-1 flex h-[18px] items-center justify-center rounded-full text-caption transition-colors duration-150 outline-none ${
           confirm
-            ? "border border-red/25 bg-red/15 px-1.5 font-medium text-red opacity-100 hover:bg-red/25 focus-visible:ring-1 focus-visible:ring-red/50"
+            ? "bg-red px-1.5 font-medium text-black opacity-100 focus-visible:ring-1 focus-visible:ring-label"
             : "w-[18px] text-label-4 opacity-0 group-hover:opacity-100 hover:bg-fill-2 hover:text-label-2 focus-visible:opacity-100 focus-visible:ring-1 focus-visible:ring-label-3/50"
         }`}
       >
@@ -422,8 +429,11 @@ function ListNote({
     const list = inside("ul, ol");
     setOn(!list || !field.current?.contains(list) ? null : list.tagName === "OL" ? "insertOrderedList" : list.hasAttribute("data-check") ? "check" : "insertUnorderedList");
   };
+  /** The text the field was last filled with or last saved. */
+  const held = useRef<string | null>(null);
   const save = () => {
-    onChangeRef.current(toText(field.current!.innerHTML));
+    held.current = toText(field.current!.innerHTML);
+    onChangeRef.current(held.current);
     look();
   };
   const run = (command: string) => {
@@ -462,11 +472,16 @@ function ListNote({
     return true;
   };
 
-  // ponytail: the field is filled once when mounted for a note. A note typed in another Crest window while this one shows it
-  // arrives at the next opening; follow `value` here if two windows ever edit at once.
+  // Filled as the note opens, and again when another Crest window (the notch, a bar's panel) saved this note: the next key here
+  // would write the old text over it.
+  useLayoutEffect(() => {
+    if (value === held.current) return;
+    held.current = value;
+    field.current!.innerHTML = toHtml(value);
+  }, [value]);
+
   useLayoutEffect(() => {
     const el = field.current!;
-    el.innerHTML = toHtml(value);
     if (autoFocus) el.focus();
     const typed = (e: InputEvent) => {
       // Bold, italic and the like, which the web view offers on its own keys: the note is plain text.
