@@ -7,7 +7,7 @@ import { isNotchWindow } from "../../lib/windowKind";
 import { demo } from "../../dev/showcase-data";
 import { settings } from "../../settings/store";
 import { barShows, onBarShows } from "../taskbar/barPanels";
-import { LEAD, cacheKey, closedIndex, closedLinePair, foundOf, lineAt, lookupAllowed, lyricsOf, manualEntryKey, normalizeManualLyrics, parseManualLyrics, pickRecord, searchTerms, setManualLyricsEntry, untilNext, withExtra, type ClosedLyricPair, type Found, type LrclibRecord, type LyricLine, type Lyrics, type ManualLyricsMap } from "./lrc";
+import { LEAD, cacheKey, closedIndex, closedLinePair, foundOf, lineAt, lookupAllowed, lyricsOf, manualEntryKey, normalizeManualLyrics, parseManualLyrics, pickRecord, searchTerms, setManualLyricsEntry, sungIndex, untilNext, withExtra, type ClosedLyricPair, type Found, type LrclibRecord, type LyricLine, type Lyrics, type ManualLyricsMap, type SungAt } from "./lrc";
 import { CACHE_PREFIX, createLyricsCache, type CacheEntry } from "./lyricsCache";
 import { enabledSources, firstFound, type LyricSourceId } from "./lyricSources";
 import { lang } from "../../i18n";
@@ -299,24 +299,24 @@ export const linesOf = (l: LyricsState | null): LyricLine[] | null => (l?.kind =
 
 /**
  * Index of the line (or word, given a line's words) being sung, -1 before the first. Wakes once per line with a timeout,
- * never polls; paused it stays.
+ * never polls; paused it stays. `lines` has to be the same array from draw to draw.
  */
 export function useLyricIndex(lines: { time: number }[] | null | undefined, np: NowPlaying | null): number {
-  const [index, setIndex] = useState(-1);
+  const [at, setAt] = useState<SungAt | null>(null);
   useEffect(() => {
-    if (!lines?.length || !np) return setIndex(-1);
+    if (!lines?.length || !np) return setAt(null);
     let id = 0;
     const step = () => {
       const t = livePosition(np) + LEAD;
-      const i = lineAt(lines, t);
-      setIndex(i);
-      const wait = untilNext(lines, i, t);
+      const index = lineAt(lines, t);
+      setAt((cur) => (cur?.lines === lines && cur.index === index ? cur : { lines, index }));
+      const wait = untilNext(lines, index, t);
       if (np.isPlaying && wait !== Infinity) id = window.setTimeout(step, wait * 1000 + 20);
     };
     step();
     return () => window.clearTimeout(id);
   }, [lines, np]);
-  return index;
+  return np ? sungIndex(at, lines, livePosition(np) + LEAD) : -1;
 }
 
 /**

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { MANUAL_LYRICS_MAX_CHARS, MANUAL_LYRICS_MAX_SONGS, MANUAL_LYRICS_MAX_TOTAL_CHARS, SHORT_GAP, cacheKey, closedIndex, closedLine, closedLinePair, draftShows, foundOf, lineAt, lookupAllowed, lyricsOf, manualEntryKey, normalizeManualLyrics, parseLrc, parseManualLyrics, pickRecord, searchTerms, setManualLyricsEntry, untilNext, withExtra } from "./lrc.ts";
+import { MANUAL_LYRICS_MAX_CHARS, MANUAL_LYRICS_MAX_SONGS, MANUAL_LYRICS_MAX_TOTAL_CHARS, SHORT_GAP, cacheKey, closedIndex, closedLine, closedLinePair, draftShows, foundOf, lineAt, lookupAllowed, lyricsOf, manualEntryKey, normalizeManualLyrics, parseLrc, parseManualLyrics, pickRecord, searchTerms, setManualLyricsEntry, sungIndex, untilNext, withExtra } from "./lrc.ts";
 
 test("parses stamps, repeats, offset and tags", () => {
   const lines = parseLrc("[ar:Someone]\n[ti:Song]\n[00:12.50]First\r\n[00:05.00][01:02.3]Chorus  again\n[00:20.000]\nno stamp\n[1:03:5]x");
@@ -262,6 +262,29 @@ test("typed lyrics are found again when a crossfade changes the length, either w
   assert.equal(manualEntryKey({ [key(264)]: "a" }, key(250)), key(264));
   assert.equal(manualEntryKey({ [key(264)]: "a" }, key(249)), key(249));
   assert.equal(manualEntryKey({ [cacheKey("Bintang 5", "Someone", 264)]: "a" }, key(265)), key(265));
+});
+
+test("lyrics typed before the player tells the song's length are found once it does, and the other way round (#255)", () => {
+  const key = (duration: number) => cacheKey("Foto kita blur", "Someone", duration);
+  assert.equal(manualEntryKey({ [key(0)]: "a" }, key(264)), key(0));
+  assert.equal(manualEntryKey({ [key(264)]: "a" }, key(0)), key(264));
+  // A text whose length is known and fits goes first, in any order.
+  assert.equal(manualEntryKey({ [key(0)]: "a", [key(268)]: "b" }, key(264)), key(268));
+  assert.equal(manualEntryKey({ [key(268)]: "b", [key(0)]: "a" }, key(264)), key(268));
+  // The empty editor stays while the length arrives.
+  assert.equal(draftShows({ key: key(0), opened: "", text: "" }, key(264)), true);
+  assert.equal(draftShows({ key: key(0), opened: "", text: "" }, cacheKey("Bintang 5", "Someone", 264)), false);
+});
+
+test("the sung line is never looked up with another song's index (#255)", () => {
+  const long = parseLrc(Array.from({ length: 60 }, (_, i) => `[${String(Math.floor((i * 3) / 60)).padStart(2, "0")}:${String((i * 3) % 60).padStart(2, "0")}]a${i}`).join("\n"));
+  const short = parseLrc("[00:01]b0\n[00:04]b1");
+  assert.equal(sungIndex({ lines: long, index: 56 }, long, 0), 56);
+  // The draw that brings the next song's typed text still has the index of the last one's.
+  assert.equal(sungIndex({ lines: long, index: 56 }, short, 5), 1);
+  assert.equal(sungIndex({ lines: long, index: 56 }, short, 0), -1);
+  assert.equal(sungIndex(null, short, 2), 0);
+  assert.equal(sungIndex({ lines: long, index: 56 }, null, 5), -1);
 });
 
 test("an editor with nothing new to save shows only over its own song (#255)", () => {

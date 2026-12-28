@@ -105,23 +105,34 @@ export function setManualLyricsEntry(map: ManualLyricsMap, key: string, raw: str
   return capManualLyrics(rest);
 }
 
+/** Seconds between the lengths in two keys with the same title and artist, else Infinity. A length the player has not told yet (0) is as far as still counts. */
+function lengthGap(a: string, b: string): number {
+  if (a === b) return 0;
+  const cut = a.lastIndexOf("\n") + 1;
+  if (!b.startsWith(a.slice(0, cut))) return Infinity;
+  const x = Number(a.slice(cut)), y = Number(b.slice(cut));
+  return x === 0 || y === 0 ? CROSSFADE_SLACK : Math.abs(x - y);
+}
+
 /**
  * The key a song's manual lyrics are saved under: the one with its title and artist and the closest length, up to CROSSFADE_SLACK away
  * either way, since a player that crossfades reports the song shorter; without any, its own.
  */
 export function manualEntryKey(map: ManualLyricsMap, key: string): string {
-  const cut = key.lastIndexOf("\n") + 1;
   let best = key, least = CROSSFADE_SLACK;
   for (const k of Object.keys(map)) {
-    const gap = k.startsWith(key.slice(0, cut)) ? Math.abs(Number(k.slice(cut)) - Number(key.slice(cut))) : Infinity;
+    const gap = lengthGap(key, k);
     if (gap <= least) [best, least] = [k, gap];
   }
   return best;
 }
 
+/** Whether something typed in a draft is not saved yet. */
+export const draftTyped = (draft: { opened: string; text: string }) => !["", draft.opened.trim()].includes(draft.text.trim());
+
 /** Whether a kept draft shows while `song` plays: always over its own song, over another only with something typed in it to save. */
 export const draftShows = (draft: { key: string; opened: string; text: string }, song: string) =>
-  draft.key === song || !["", draft.opened.trim()].includes(draft.text.trim());
+  lengthGap(draft.key, song) <= CROSSFADE_SLACK || draftTyped(draft);
 
 /** Lines show this much before their stamp, so they appear as they are sung rather than after. */
 export const LEAD = 0.25;
@@ -204,6 +215,21 @@ export function lineAt(lines: { time: number }[], t: number): number {
     } else hi = mid - 1;
   }
   return found;
+}
+
+/** What useLyricIndex keeps: the index and the lines it was looked up in. */
+export interface SungAt {
+  lines: { time: number }[];
+  index: number;
+}
+
+/**
+ * The index in `at`, or the one at `t` in lines `at` was not looked up in: the draw that brings the next song's lines still has the last
+ * song's index, past their end if they are fewer. -1 without lines.
+ */
+export function sungIndex(at: SungAt | null, lines: { time: number }[] | null | undefined, t: number): number {
+  if (!lines) return -1;
+  return at?.lines === lines ? at.index : lineAt(lines, t);
 }
 
 /** Seconds from `t` until the line after `index` starts; Infinity after the last one. */

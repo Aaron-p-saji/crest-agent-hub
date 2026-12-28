@@ -18,7 +18,7 @@ import {
   useOfflineTranslation,
   useRomanized,
 } from "./lyrics";
-import { MANUAL_LYRICS_MAX_CHARS, draftShows, type LyricWord } from "./lrc";
+import { MANUAL_LYRICS_MAX_CHARS, draftShows, draftTyped, type LyricWord } from "./lrc";
 import { t } from "../../i18n";
 
 /**
@@ -105,7 +105,9 @@ export function LyricsPanel({ np }: { np: NowPlaying }) {
           onKeyDown={(e) => {
             if (e.key === "Escape") {
               e.stopPropagation();
-              closeEditor();
+              // With a text typed in it only the field is left: the draft stays, and the next Escape closes the notch.
+              if (draftTyped(draft)) (e.target as HTMLElement).blur();
+              else closeEditor();
             } else if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
               e.preventDefault();
               save();
