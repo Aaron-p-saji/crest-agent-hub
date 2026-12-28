@@ -210,7 +210,7 @@ export function WaterView() {
             {deltaLabel && (
               <>
                 <span>·</span>
-                <span className={`font-medium ${deltaTone}`}>{deltaLabel}</span>
+                <span className={`min-w-0 truncate font-medium ${deltaTone}`}>{deltaLabel}</span>
               </>
             )}
           </div>

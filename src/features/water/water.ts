@@ -19,8 +19,8 @@ export interface WaterConfig {
 
 export const WATER_DEFAULTS: WaterConfig = { remind: false, bottleMl: 500, goalMl: 2000, from: 9 * 60, to: 21 * 60, everyMin: 60, sound: "off" };
 export const LIMITS = { bottle: [100, 2000], goal: [500, 6000], every: [15, 240] } as const;
-/** Days of log kept: 7 for the current week plus 7 for the previous week comparison. */
-export const KEEP_DAYS = 14;
+/** Days of log kept: the two weeks compared, and one before them so the comparison stays when their first day has no drink. */
+export const KEEP_DAYS = 21;
 
 const clampInt = (v: unknown, [lo, hi]: readonly [number, number], fallback: number) =>
   typeof v === "number" && Number.isFinite(v) ? Math.round(Math.min(hi, Math.max(lo, v))) : fallback;
@@ -117,7 +117,7 @@ export function weeklyStats(log: Drink[], now: number): WeeklyStats {
   }
   const averageMl = completedDays > 0 ? Math.round(completedTotalMl / completedDays) : 0;
   const previousAverageMl = previousDays > 0 ? Math.round(previousTotalMl / previousDays) : 0;
-  // Require at least one entry in the earliest prior-week day (-13) so partial post-upgrade logs never show skewed deltas.
+  // Require at least one entry in the earliest prior-week day (-13) or before it so partial post-upgrade logs never show skewed deltas.
   const coversEarlierWeek = log.some((d) => d.at < dayStart(now, -12));
   return {
     days,
