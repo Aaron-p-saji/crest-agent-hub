@@ -348,9 +348,10 @@ fn parse_json_import(text: &str) -> Result<ParsedImport, String> {
     Err("import-format".into())
 }
 
-/// RFC 4180 CSV parser supporting quoted fields, escaped quotes, and embedded line breaks.
+/// RFC 4180 CSV parser supporting quoted fields, escaped quotes, and embedded line breaks. With `backslash`, one in a quoted field
+/// takes the character after it as it is (KeePass).
 /// None if a quote never closes: one password would hold the rest of the file.
-fn parse_csv_rows(text: &str) -> Option<Vec<Vec<String>>> {
+fn parse_csv_rows(text: &str, backslash: bool) -> Option<Vec<Vec<String>>> {
     let mut rows = Vec::new();
     let mut row = Vec::new();
     let mut field = String::new();
@@ -358,7 +359,9 @@ fn parse_csv_rows(text: &str) -> Option<Vec<Vec<String>>> {
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
         if in_quotes {
-            if c == '"' {
+            if c == '\\' && backslash {
+                field.extend(chars.next());
+            } else if c == '"' {
                 if chars.peek() == Some(&'"') {
                     chars.next();
                     field.push('"');
@@ -407,18 +410,28 @@ fn parse_csv_rows(text: &str) -> Option<Vec<Vec<String>>> {
 }
 
 fn parse_csv_import(text: &str) -> Result<ParsedImport, String> {
-    let rows = parse_csv_rows(text).ok_or("import-format")?;
+    // KeePass's own CSV, by its first line: it writes \" and \\ in a field, and the title under "Account".
+    let keepass = text.lines().next().is_some_and(|l| l.contains(r#""Account","Login Name""#));
+    let rows = parse_csv_rows(text, keepass).ok_or("import-format")?;
     if rows.len() < 2 {
         return Err("import-format".into());
     }
-    let headers: Vec<String> = rows[0].iter().map(|h| h.trim().to_ascii_lowercase()).collect();
+    // By letters and digits alone, since each app spells them its own way: "User Name", "login_username", "otpSecret".
+    let headers: Vec<String> =
+        rows[0].iter().map(|h| h.chars().filter(char::is_ascii_alphanumeric).collect::<String>().to_ascii_lowercase()).collect();
     let find = |names: &[&str]| headers.iter().position(|h| names.contains(&h.as_str()));
-    let col_name = find(&["name", "title", "service", "site", "login_name"]);
-    let col_url = find(&["url", "origin_url", "login_uri", "website", "hostname"]);
-    let col_user = find(&["username", "login_username", "user", "login"]);
+    let col_name = find(&["name", "title", "service", "site"]).or_else(|| find(&["account"]).filter(|_| keepass));
+    let col_url = find(&["url", "originurl", "loginuri", "website", "hostname"]);
+    let col_user = find(&["username", "loginusername", "user", "login", "loginname"]);
     let col_email = find(&["email"]);
-    let col_pass = find(&["password", "login_password", "pass"]);
-    let col_totp = find(&["totp", "login_totp", "otpauth", "otp", "2fa"]);
+    let col_pass = find(&["password", "loginpassword", "pass"]);
+    let col_totp =
+        find(&["totp", "logintotp", "otpauth", "otp", "2fa", "otpurl", "otpsecret", "totpsecret", "2fasecret", "onetimepassword"]);
+    // Codes under a name not known here count as left out, or the file would look taken over in full.
+    let col_unknown_totp = headers
+        .iter()
+        .position(|h| ["otp", "2fa", "twofa", "mfa", "authenticator"].iter().any(|n| h.contains(n)))
+        .filter(|_| col_totp.is_none());
     if col_pass.is_none() && col_totp.is_none() {
         return Err("import-format".into());
     }
@@ -454,7 +467,7 @@ fn parse_csv_import(text: &str) -> Result<ParsedImport, String> {
                 not_imported += 1;
             }
         }
-        if !added_any && password.is_empty() && totp_raw.is_empty() {
+        if parse_input(cell(row, col_unknown_totp)).is_ok() || (!added_any && password.is_empty() && totp_raw.is_empty()) {
             not_imported += 1;
         }
         if out.len() > MAX_VAULT_ENTRIES {
@@ -717,6 +730,45 @@ mod tests {
             B,https://b.ex,bob@b.ex,,pw\n\
             C,https://c.ex,carol@c.ex,carol,pw\n";
         assert_eq!(parsed(csv).entries.iter().map(|e| e.username.as_str()).collect::<Vec<_>>(), ["alice", "bob@b.ex", "carol"]);
+    }
+
+    #[test]
+    fn a_csvs_columns_are_known_however_their_names_are_spelled() {
+        for (header, row) in [
+            ("username,title,password,otpSecret", "alice,A,pw,JBSWY3DPEHPK3PXP"),
+            ("Title,User Name,Password,One-time password", "A,alice,pw,JBSWY3DPEHPK3PXP"),
+            ("login_username,name,login_password,2FA Secret", "alice,A,pw,JBSWY3DPEHPK3PXP"),
+            ("Login Name,Web Site,Password,otpUrl", "alice,https://a.ex,pw,otpauth://totp/A:alice?secret=JBSWY3DPEHPK3PXP"),
+        ] {
+            let import = parsed(&format!("{header}\n{row}\n"));
+            assert_eq!(import.entries.iter().map(|e| (e.kind, e.username.as_str())).collect::<Vec<_>>(), [(Kind::Password, "alice"), (Kind::Totp, "alice")], "{header}");
+            assert_eq!(import.not_imported, 0, "{header}");
+        }
+        // Codes in a column none of the known names fits are left out, and said to be.
+        for column in ["My OTP codes", "MFA secret", "Two-factor code", "Authenticator key"] {
+            let import = parsed(&format!("name,username,password,{column}\nA,alice,pw,JBSWY3DPEHPK3PXP\nB,bob,pw,\nC,carol,,JBSWY3DPEHPK3PXP\n"));
+            assert_eq!((import.entries.len(), import.not_imported), (2, 2), "{column}");
+        }
+        // One that only says whether there is a code leaves nothing out.
+        assert_eq!(parsed("name,username,password,2FA enabled\nA,alice,pw,no\nB,bob,pw,yes\n").not_imported, 0);
+    }
+
+    /// The format of keepass.info/help/base/importexport.html: every field quoted, \" and \\ inside, line breaks as they are.
+    #[test]
+    fn a_keepass_csv_keeps_its_titles_and_the_backslashes_and_quotes_in_its_passwords() {
+        let file = concat!(
+            r#""Account","Login Name","Password","Web Site","Comments""#, "\r\n",
+            r#""GitHub work","alice","a\\b7","https://github.com/login","""#, "\r\n",
+            r#""Mail","bob","x\"y9","","a \"quoted\" word"#, "\r\n", r#"and a second line""#, "\r\n",
+            r#""Bank","carol","pw\"","https://bank.ex","note""#, "\r\n",
+            r#""Door","dave","end\\","","""#, "\r\n",
+        );
+        let import = parsed(file);
+        let taken: Vec<_> = import.entries.iter().map(|e| (e.name.as_str(), e.username.as_str(), e.secret.as_str())).collect();
+        assert_eq!(taken, [("GitHub work", "alice", r"a\b7"), ("Mail", "bob", r#"x"y9"#), ("Bank", "carol", r#"pw""#), ("Door", "dave", r"end\")]);
+        assert_eq!(import.not_imported, 0);
+        // In any other CSV a backslash is one of the password's own.
+        assert_eq!(parsed(concat!(r#""name","password""#, "\n", r#""A","a\\b\""#, "\n")).entries[0].secret, r"a\\b\");
     }
 
     #[test]
