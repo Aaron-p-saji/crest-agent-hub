@@ -1552,6 +1552,7 @@
  "Füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu. Crest liest nur.": "ICS लिंक (Google, Outlook, iCloud) या CalDAV खाता जोड़ें। Crest केवल पढ़ता है।",
  "Kalender hinzufügen": "कैलेंडर जोड़ें",
  "Keine Termine": "कुछ निर्धारित नहीं",
+ "Crest liest verbundene Kalender nur vom {from} bis {to}": "Crest कनेक्ट किए गए कैलेंडर केवल {from} से {to} तक पढ़ता है",
  "Ganztägig": "पूरे दिन",
  "(Ohne Titel)": "(कोई शीर्षक नहीं)",
  "Nächster Termin": "अगला इवेंट",

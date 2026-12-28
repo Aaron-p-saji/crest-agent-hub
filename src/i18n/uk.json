@@ -1553,6 +1553,7 @@
  "Füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu. Crest liest nur.": "Додайте посилання ICS (Google, Outlook, iCloud) або обліковий запис CalDAV. Crest лише зчитує.",
  "Kalender hinzufügen": "Додати календар",
  "Keine Termine": "Немає подій",
+ "Crest liest verbundene Kalender nur vom {from} bis {to}": "Під'єднані календарі читаються лише з {from} до {to}",
  "Ganztägig": "Цілий день",
  "(Ohne Titel)": "(Без назви)",
  "Nächster Termin": "Наступна подія",

@@ -21,11 +21,13 @@ import {
   dayLabel,
   defaultTimeSlot,
   eventsOn,
+  fetchedSpan,
   firstWeekday,
   formatDateInput,
   meetingLink,
   mergeCalendarEvents,
   monthGrid,
+  monthsBetween,
   shiftEndTime,
   spanDaysBetween,
   startOfDay,
@@ -163,25 +165,30 @@ export function CalendarView() {
           draft={draft}
           onPickDay={pickDraftDay}
           hasRemoteOrBar={!isNotchWindow || sources.length > 0}
-          onDone={() => eventDraft.set(null)}
+          onDone={() => {
+            // The view may have opened again since the day was picked: the list goes to the event's.
+            pick(draft.day);
+            eventDraft.set(null);
+          }}
         />
       </div>
     );
   }
 
-  // The month shows without a calendar too: the clock on Crest's bar opens here, and people look there for the date.
+  // The month shows without a calendar too: the clock on Crest's bar opens here, and people look there for the date. The row adds no
+  // margins to those Empty has, or its two buttons would not fit at Compact size.
   if (!sources.length && !local.length) {
     return (
-      <div className="flex h-full gap-5 px-5 pt-1 pb-2">
+      <div className="flex h-full ps-5 pt-1 pb-2">
         {actions}
         <Month events={[]} colors={colors} now={now} picked={from} onPick={pick} />
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 overflow-y-auto [scrollbar-width:none]">
           <Empty
             icon={CalendarBlank}
             title={t("Kein Kalender verbunden")}
             text={t("Erstelle lokale Termine oder füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu.")}
             action={
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center justify-center gap-2">
                 <Button primary onClick={openCreate}>{t("Neuer Termin")}</Button>
                 <Button onClick={() => navigate("settings", "calendar")}>{t("Kalender hinzufügen")}</Button>
               </div>
@@ -211,6 +218,9 @@ export function CalendarView() {
   // The picked day always shows; later days only when something is on.
   const days = agenda(merged, from, DAYS).filter((d, i) => i === 0 || d.events.length);
   const failing = data?.sources.filter((s) => s.error) ?? [];
+  // An empty day is called free only where every connected calendar was asked; one that failed is named at the bottom.
+  const span = fetchedSpan(sources, data);
+  const known = (day: number) => !sources.length || (!!span && day >= span[0] && day < span[1]);
   const label = (day: number) => {
     const date = new Date(day).toLocaleDateString(locale(), { weekday: "short", day: "numeric", month: "short" });
     const word = dayLabel(day, now, { today: t("Heute"), tomorrow: t("Morgen") }, () => "");
@@ -222,6 +232,13 @@ export function CalendarView() {
       return `${name}: ${t(calendarError[f.error!] ?? "Abruf fehlgeschlagen")}`;
     })
     .join(" · ");
+  const dateOf = (day: number) => new Date(day).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
+  // What the line at the bottom says before the data's age; in its tooltip too, since the line can be cut.
+  const note =
+    failText ||
+    (span && !(known(from) && known(addDays(from, DAYS - 1)))
+      ? t("Crest liest verbundene Kalender nur vom {from} bis {to}", { from: dateOf(span[0]), to: dateOf(addDays(span[1], -1)) })
+      : "");
 
   return (
     <motion.div
@@ -236,7 +253,7 @@ export function CalendarView() {
           {days.map((d) => (
             <section key={d.day} className="pb-2">
               <h3 className="py-1 text-caption font-medium tracking-wide text-label-3 uppercase">{label(d.day)}</h3>
-              {d.events.length === 0 && <div className="py-1 text-footnote text-label-4">{t("Keine Termine")}</div>}
+              {d.events.length === 0 && known(d.day) && <div className="py-1 text-footnote text-label-4">{t("Keine Termine")}</div>}
               {d.events.map((e) => {
                 const past = e.end <= now && !(e.end === e.start && e.start > now);
                 const link = past ? null : meetingLink(e);
@@ -271,8 +288,8 @@ export function CalendarView() {
           ))}
         </div>
       </div>
-      <div className="truncate pt-1 text-caption text-label-4" title={failText || undefined}>
-        {failing.length ? failText : data && sources.length ? formatAgo(now - data.fetchedAt) : t("Lokal (Crest)")}
+      <div className="truncate pt-1 text-caption text-label-4" title={note || undefined}>
+        {note || (!sources.length ? t("Lokal (Crest)") : data && span ? formatAgo(now - data.fetchedAt) : t(error ? (calendarError[error] ?? "Abruf fehlgeschlagen") : "Wird geladen …"))}
       </div>
     </motion.div>
   );
@@ -348,6 +365,9 @@ function EventForm(p: {
     }
   };
 
+  // Enter that confirms an IME conversion (keyCode 229 in Safari) is not a save; read in the code, not tried on a Mac.
+  const onEnter = (e: React.KeyboardEvent) => e.key === "Enter" && !e.nativeEvent.isComposing && e.keyCode !== 229 && submit();
+
   const onRemove = () => {
     if (!isEdit || !draft.eventId || saving) return;
     if (!confirmDelete) {
@@ -394,8 +414,9 @@ function EventForm(p: {
         </div>
       </div>
 
-      {/* Scrollable form fields; the action buttons stay fixed below so they remain reachable at Compact size. */}
-      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto [scrollbar-width:none]">
+      {/* Scrollable form fields; the notes and the action buttons stay fixed below so they remain in view at Compact size. The fade is
+          shorter than the agenda's, so it clears the fields where they fit. */}
+      <div className="flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto scroll-pb-2.5 pb-2.5 [scrollbar-width:none]" style={{ maskImage: "linear-gradient(180deg, #000 calc(100% - 10px), transparent)" }}>
         <div className="shrink-0 overflow-hidden rounded-[10px] border border-separator bg-fill-1">
           <div className="flex items-center gap-1.5 px-2.5 py-1.5">
             <button
@@ -412,7 +433,7 @@ function EventForm(p: {
               type="text"
               value={draft.title}
               onChange={(e) => patch({ title: e.target.value })}
-              onKeyDown={(e) => e.key === "Enter" && submit()}
+              onKeyDown={onEnter}
               placeholder={t("Titel")}
               maxLength={500}
               className="min-w-0 flex-1 bg-transparent text-body font-medium text-label outline-none placeholder:text-label-4"
@@ -458,7 +479,7 @@ function EventForm(p: {
               type="text"
               value={draft.location}
               onChange={(e) => patch({ location: e.target.value })}
-              onKeyDown={(e) => e.key === "Enter" && submit()}
+              onKeyDown={onEnter}
               placeholder={t("Ort (optional)")}
               maxLength={500}
               className="min-w-0 flex-1 bg-transparent text-footnote text-label outline-none placeholder:text-label-4"
@@ -477,26 +498,24 @@ function EventForm(p: {
             />
           </div>
         </div>
-
-        {!isEdit && p.hasRemoteOrBar ? (
-          <p className="shrink-0 px-0.5 text-caption text-label-3">{t("Neue Termine bleiben lokal in Crest")}</p>
-        ) : isEdit ? (
-          <div className="flex shrink-0 items-center gap-1.5 px-0.5 text-caption text-label-3">
-            <span className="size-1.5 shrink-0 rounded-full" style={{ background: LOCAL_CALENDAR_COLOR }} />
-            <span className="truncate">{t("Lokal (Crest)")}</span>
-          </div>
-        ) : null}
-
-        {!calendarToolOn && (
-          <p className="shrink-0 px-0.5 text-caption text-label-3">{t("Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.")}</p>
-        )}
-
-        {err && (
-          <p className="shrink-0 px-0.5 text-caption text-orange">
-            {t(calendarError[err] ?? "Speichern fehlgeschlagen")}
-          </p>
-        )}
       </div>
+
+      {err ? (
+        <p className="shrink-0 px-0.5 text-caption text-orange">
+          {t(calendarError[err] ?? "Speichern fehlgeschlagen")}
+        </p>
+      ) : !isEdit && p.hasRemoteOrBar ? (
+        <p className="shrink-0 px-0.5 text-caption text-label-3">{t("Neue Termine bleiben lokal in Crest")}</p>
+      ) : isEdit ? (
+        <div className="flex shrink-0 items-center gap-1.5 px-0.5 text-caption text-label-3">
+          <span className="size-1.5 shrink-0 rounded-full" style={{ background: LOCAL_CALENDAR_COLOR }} />
+          <span className="truncate">{t("Lokal (Crest)")}</span>
+        </div>
+      ) : null}
+
+      {!err && !calendarToolOn && (
+        <p className="shrink-0 px-0.5 text-caption text-label-3">{t("Erinnerungen laufen nur, wenn das Kalender-Tool aktiv ist.")}</p>
+      )}
 
       <div className="flex shrink-0 items-center justify-between gap-2 pt-0.5">
         <div>
@@ -505,17 +524,20 @@ function EventForm(p: {
               type="button"
               disabled={saving}
               onClick={onRemove}
+              aria-label={confirmDelete ? undefined : t("Entfernen")}
+              title={t("Entfernen")}
               className={`pressable flex items-center gap-1 rounded-full px-2 py-1 text-caption font-medium text-red disabled:opacity-40 ${
                 confirmDelete ? "bg-red/15" : "hover:bg-fill-1"
               }`}
             >
               <Trash size={12} weight="bold" />
-              {confirmDelete ? t("Bestätigen") : t("Entfernen")}
+              {confirmDelete && t("Bestätigen")}
             </button>
           )}
         </div>
         <div className="flex items-center gap-1.5">
-          <Button onClick={p.onDone} disabled={saving}>{t("Abbrechen")}</Button>
+          {/* At Compact the question takes Cancel's room; it goes by itself after four seconds, and Save stays where it was. */}
+          {!confirmDelete && <Button onClick={p.onDone} disabled={saving}>{t("Abbrechen")}</Button>}
           <Button primary disabled={!valid || saving} onClick={submit}>
             {saving ? t("Speichern …") : isEdit ? t("Speichern") : t("Erstellen")}
           </Button>
@@ -533,7 +555,7 @@ function EventForm(p: {
  */
 function Month(p: { events: CalendarEvent[]; colors: Map<string, string>; now: number; picked: number; onPick: (day: number) => void }) {
   const today = startOfDay(p.now);
-  const [shift, setShift] = useState(0);
+  const [shift, setShift] = useState(() => monthsBetween(today, p.picked));
   const prevPicked = useRef(p.picked);
 
   // Follow the picked day when it moves into another month (e.g. via the form's day arrows),
@@ -541,10 +563,7 @@ function Month(p: { events: CalendarEvent[]; colors: Map<string, string>; now: n
   useEffect(() => {
     if (p.picked === prevPicked.current) return;
     prevPicked.current = p.picked;
-    const tDate = new Date(today);
-    const pDate = new Date(p.picked);
-    const nextShift = (pDate.getFullYear() - tDate.getFullYear()) * 12 + (pDate.getMonth() - tDate.getMonth());
-    setShift(nextShift);
+    setShift(monthsBetween(today, p.picked));
   }, [p.picked, today]);
 
   const anchor = new Date(today);

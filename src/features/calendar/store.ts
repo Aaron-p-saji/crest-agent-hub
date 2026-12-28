@@ -8,6 +8,7 @@ import { settings } from "../../settings/store";
 import {
   MAX_LOCAL_EVENTS,
   dueEvent,
+  fetchedSpan,
   materializeLocalEvent,
   materializeLocalEvents,
   mergeCalendarEvents,
@@ -109,6 +110,8 @@ export function refreshCalendar(force = false): Promise<void> {
 /** Writes `next` directly to localStorage first so quota or storage errors surface instead of being swallowed by createStore. */
 function persistLocalEvents(next: StoredLocalEvent[]) {
   const clean = normalizeStoredLocalEvents(next);
+  // An event the check refuses must not vanish without a word.
+  if (clean.length < next.length) throw new Error("save-failed");
   try {
     localStorage.setItem(LOCAL_KEY, JSON.stringify(clean));
   } catch {
@@ -191,8 +194,8 @@ function schedule() {
   const { notice, noticeMin, horizonMin } = s.calendar;
   // The bar's widget reads the events with the tool off; the notice stays the tool's.
   const due = notice && on ? dueEvent(events, now, noticeMin, dismissed) : null;
-  const prevDue = calendarDue.get();
-  if (due?.id !== prevDue?.id || due?.start !== prevDue?.start || due?.title !== prevDue?.title) calendarDue.set(due);
+  // By content, since local events are new objects each time: an edited place or note reaches the card and its Join link.
+  if (JSON.stringify(due) !== JSON.stringify(calendarDue.get())) calendarDue.set(due);
   const next = (s.closed.parts.calendar && on) || bar ? nextEvent(events, now) : null;
   const shown = next && next.start - now <= horizonMin * 60_000 ? next : null;
   if (shown !== calendarNext.get()) calendarNext.set(shown);
@@ -231,10 +234,10 @@ export function startCalendar() {
   localEvents.subscribe(schedule);
 }
 
-/** For the tool: refreshes on open when the data is older than five minutes. */
+/** For the tool: refreshes on open when the data is older than five minutes or lacks a calendar, added while nothing polled. */
 export function useCalendarViewer() {
   useEffect(() => {
-    const { data, loading } = calendar.get();
-    if (!loading && settings.get().calendar.sources.length && (!data || Date.now() - data.fetchedAt >= 5 * 60_000)) void refreshCalendar();
+    const { data, loading } = calendar.get(), { sources } = settings.get().calendar;
+    if (!loading && sources.length && (!data || !fetchedSpan(sources, data) || Date.now() - data.fetchedAt >= 5 * 60_000)) void refreshCalendar();
   }, []);
 }

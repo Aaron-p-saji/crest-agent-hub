@@ -1552,6 +1552,7 @@
  "Füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu. Crest liest nur.": "Aggiungi un link ICS (Google, Outlook, iCloud) o un account CalDAV. Crest legge soltanto.",
  "Kalender hinzufügen": "Aggiungi calendario",
  "Keine Termine": "Nessun impegno",
+ "Crest liest verbundene Kalender nur vom {from} bis {to}": "Crest legge i calendari collegati solo nel periodo {from} - {to}",
  "Ganztägig": "Tutto il giorno",
  "(Ohne Titel)": "(Senza titolo)",
  "Nächster Termin": "Prossimo evento",

@@ -1553,6 +1553,7 @@
 "Füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu. Crest liest nur.": "新增 ICS 連結（Google、Outlook、iCloud）或 CalDAV 帳戶。Crest 僅供讀取。",
 "Kalender hinzufügen": "新增行事曆",
 "Keine Termine": "沒有行程",
+"Crest liest verbundene Kalender nur vom {from} bis {to}": "已連結的行事曆僅讀取 {from} 至 {to} 的行程",
 "Ganztägig": "全天",
 "(Ohne Titel)": "（無標題）",
 "Nächster Termin": "下一個行程",

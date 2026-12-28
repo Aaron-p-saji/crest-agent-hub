@@ -1552,6 +1552,7 @@
  "Füge einen ICS-Link (Google, Outlook, iCloud) oder ein CalDAV-Konto hinzu. Crest liest nur.": "ICS リンク（Google、Outlook、iCloud）または CalDAV アカウントを追加します。Crest は読み取るだけです。",
  "Kalender hinzufügen": "カレンダーを追加",
  "Keine Termine": "予定はありません",
+ "Crest liest verbundene Kalender nur vom {from} bis {to}": "接続したカレンダーは {from} から {to} までの予定だけを読み取ります",
  "Ganztägig": "終日",
  "(Ohne Titel)": "（タイトルなし）",
  "Nächster Termin": "次の予定",

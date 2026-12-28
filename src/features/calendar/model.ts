@@ -102,6 +102,22 @@ export function addDays(day: number, n: number): number {
   return d.getTime();
 }
 
+/** Months from the month of `from` to the month of `to`. */
+export function monthsBetween(from: number, to: number): number {
+  const a = new Date(from), b = new Date(to);
+  return (b.getFullYear() - a.getFullYear()) * 12 + b.getMonth() - a.getMonth();
+}
+
+/** The days calendar.rs reads before and after the day of a fetch. */
+const DAYS_BACK = 62, DAYS_AHEAD = 100;
+
+/** The days the connected calendars were read for, up to the midnight after the last one; null until every calendar has answered once. */
+export function fetchedSpan(sources: { id: string }[], data: { sources: { id: string }[]; fetchedAt: number } | null): [number, number] | null {
+  if (!data || !sources.every((s) => data.sources.some((x) => x.id === s.id))) return null;
+  const day = startOfDay(data.fetchedAt);
+  return [addDays(day, -DAYS_BACK), addDays(day, DAYS_AHEAD)];
+}
+
 /**
  * Today and the next `days - 1` days, each with the events that touch it: all-day ones first, then by start.
  * Past events of today stay (dimmed by the view); a multi-day event shows on each of its days.
@@ -450,7 +466,8 @@ export function buildEventTimes(
   const dayOffset = fullExtraDays + newCrossed;
   const endDay = new Date(addDays(baseMs, dayOffset));
   endDay.setHours(et[0], et[1], 0, 0);
-  return { start, end: endDay.getTime(), date: cleanDate, days: dayOffset };
+  // 02:30 to 03:00 on the night the clocks skip to 03:00 starts at 03:30, after its end.
+  return { start, end: Math.max(start, endDay.getTime()), date: cleanDate, days: dayOffset };
 }
 
 /** Local `"HH:MM"` string for a timestamp. */

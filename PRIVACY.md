@@ -1,14 +1,14 @@
 # Crest privacy policy
 
-Last updated: 27 November 2026.
+Last updated: 28 December 2026.
 
 Crest is a free, open-source Windows and Mac app by Andrea Loroni. It has no account and no tracking. The only thing that reaches the developer is the anonymous daily count described below, which you can turn off.
 
 ## What Crest keeps on your PC
 
-- Settings, to-dos, notes, timer presets, themes, the lyrics cache and the other tool data, in the app's data folders under your Windows profile (`%APPDATA%\io.github.andrealo20.crest` and `%LOCALAPPDATA%\io.github.andrealo20.crest`), or in the `data` folder next to Crest.exe for the portable build. On a Mac they are in `~/Library/Application Support/io.github.andrealo20.crest`.
+- Settings, to-dos, notes, the events you make in Crest, timer presets, themes, the lyrics cache and the other tool data, in the app's data folders under your Windows profile (`%APPDATA%\io.github.andrealo20.crest` and `%LOCALAPPDATA%\io.github.andrealo20.crest`), or in the `data` folder next to Crest.exe for the portable build. On a Mac they are in `~/Library/Application Support/io.github.andrealo20.crest`.
 - API keys and other secrets, in the Windows Credential Manager (the login Keychain on a Mac) under "Crest/…". They are never written to a plain file. Calendar links and CalDAV app passwords are kept there too, as "Crest/calendar.…".
-- The events of your calendars from two months back to about three months ahead (titles, places and times), the span the month view can show, in `calendar-cache.json` in the app's data folder, so the agenda shows offline. Removing a calendar drops its events from the file at the next refresh.
+- The events of your calendars from two months back to about three months ahead (titles, places, times, notes and links), in `calendar-cache.json` in the app's data folder, so the agenda shows offline. Removing a calendar drops its events from the file at the next refresh.
 - The vault (passwords and 2FA codes, off by default), in one file encrypted with Windows DPAPI and readable only under your Windows account. With Windows Hello turned on it is additionally sealed with a TPM-backed key. You can also export an encrypted `.crestvault` backup (AES-256-GCM with a key derived from your passphrase via PBKDF2-HMAC-SHA256) to a location you choose; Crest sends it nowhere, though a folder synced by OneDrive takes it along.
 - Screenshots and recordings you take, in *Pictures\Screenshots* and *Videos\Crest\Recordings*; audio-only recordings of the Recorder tool (off by default; the microphone, the system audio or both, only while you record) in *Music\Crest\Recordings*. They stay on the PC.
 - Backups you make (Settings, General), in *Documents\Crest\Backups* (*~/Documents/Crest/Backups* on a Mac): your settings, notes, to-dos and the tools' data as plain JSON, without keys, passwords, calendar links or the vault. Crest sends them nowhere; a Documents folder that OneDrive or iCloud Drive syncs takes them along.

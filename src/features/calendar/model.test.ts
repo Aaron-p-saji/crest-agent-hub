@@ -1,9 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   CALENDAR_DEFAULTS,
   LOCAL_CALENDAR_ID,
   PALETTE,
+  addDays,
   agenda,
   buildEventTimes,
   cycleEventColor,
@@ -11,6 +13,7 @@ import {
   defaultTimeSlot,
   dueEvent,
   eventsOn,
+  fetchedSpan,
   firstWeekday,
   formatDateInput,
   joinTimeParts,
@@ -22,6 +25,7 @@ import {
   nextChange,
   nextColor,
   monthGrid,
+  monthsBetween,
   nextEvent,
   normalizeCalendar,
   normalizeLocalEvents,
@@ -96,6 +100,24 @@ test("agenda days follow local midnight across a DST change", () => {
   const days = agenda([], new Date(2026, 9, 24, 12).getTime(), 3);
   assert.deepEqual(days.map((d) => new Date(d.day).getHours()), [0, 0, 0]);
   assert.deepEqual(days.map((d) => new Date(d.day).getDate()), [24, 25, 26]);
+});
+
+test("months between two days, across the end of a year either way", () => {
+  assert.equal(monthsBetween(new Date(2026, 11, 27).getTime(), new Date(2027, 1, 10).getTime()), 2);
+  assert.equal(monthsBetween(new Date(2027, 0, 3).getTime(), new Date(2026, 10, 30).getTime()), -2);
+});
+
+test("the days the connected calendars were read for: those calendar.rs reads, once each calendar has answered", () => {
+  const work = { id: "work" }, home = { id: "home" };
+  const fetchedAt = new Date(2026, 11, 27, 15).getTime(), day = startOfDay(fetchedAt);
+  const span = fetchedSpan([work], { sources: [work], fetchedAt });
+  assert.deepEqual(span, [new Date(2026, 9, 26).getTime(), new Date(2027, 3, 6).getTime()]);
+  const rust = readFileSync(new URL("../../../src-tauri/src/calendar.rs", import.meta.url), "utf8");
+  const days = (name: string) => Number(new RegExp(`const ${name}: i64 = (\\d+);`).exec(rust)![1]);
+  assert.deepEqual(span, [addDays(day, -days("DAYS_BACK")), addDays(day, days("DAYS_AHEAD"))]);
+  // The first fetch of all, and a calendar added since the last one.
+  assert.equal(fetchedSpan([work], null), null);
+  assert.equal(fetchedSpan([work, home], { sources: [work], fetchedAt }), null);
 });
 
 test("next event skips all-day and started ones", () => {
@@ -331,6 +353,22 @@ test("all-day local events store civil date + days and never shift across time z
     assert.equal(eventsOn(londonEvents, dec21).length, 0);
     assert.equal(eventsOn(londonEvents, dec22).length, 1);
     assert.equal(eventsOn(londonEvents, dec23).length, 0);
+  } finally {
+    if (prevTz === undefined) delete process.env.TZ;
+    else process.env.TZ = prevTz;
+  }
+});
+
+test("an event that starts in the hour the clocks skip is kept, without a length instead of ending before it starts", () => {
+  const prevTz = process.env.TZ;
+  try {
+    // Rome goes from 02:00 to 03:00 on 28 March 2027, so 02:30 is read as 03:30.
+    process.env.TZ = "Europe/Rome";
+    const built = buildEventTimes("2027-03-28", "02:30", "03:00", false);
+    assert.ok(built);
+    assert.equal(built.end - built.start, 0);
+    assert.equal(timeStringOf(built.start), "03:30");
+    assert.equal(normalizeStoredLocalEvents([{ id: "local:dst", title: "Backup", allDay: false, start: built.start, end: built.end }]).length, 1);
   } finally {
     if (prevTz === undefined) delete process.env.TZ;
     else process.env.TZ = prevTz;
